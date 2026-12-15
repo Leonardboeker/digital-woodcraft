@@ -1,0 +1,9 @@
+# Rhino and Grasshopper side files
+*.3dmbak
+*.rhl
+*.bak
+*.tmp
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store

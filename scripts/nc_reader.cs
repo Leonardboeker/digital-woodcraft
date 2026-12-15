@@ -1,0 +1,170 @@
+// NC Reader (Digital Woodcraft): a 3-axis G-code file -> robot target planes and speeds for PRC LIN motions.
+// A path saved on another computer is looked up by file name in the repo's nc/ folder, next to grasshopper/.
+// The planes keep the orientation of the NC zero plane, Z pointing out of the stock, so they work with the
+// course tools (TCP Z points from the tool tip back to the spindle). Speeds are mm/s: F is read as mm/min
+// (inch/min after G20) and divided by 60. G0 moves use the Rapid input.
+// Reads G0/G1/G2/G3 with I/J (arc centre, incremental unless G90.1) or R, G17, G20/G21, G90/G91.
+// Arcs become chords of 1 mm. Unknown axes start at their first programmed value, so a first move
+// with only Z cannot dive to zero.
+// shortcut: G18/G19 arcs are cut as straight lines and canned cycles (G73-G89) are skipped, both with a
+// warning in Info; add them to the switch below when a file needs them.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Grasshopper.Kernel;
+using Rhino.Geometry;
+
+public class Script_Instance : GH_ScriptInstance
+{
+  const double ArcStep = 1.0;
+  static readonly Regex Comment = new Regex(@"\([^)]*\)|;.*$", RegexOptions.Compiled);
+  static readonly Regex Word = new Regex(@"([A-Z])\s*([-+]?(?:\d+\.?\d*|\.\d+))", RegexOptions.Compiled);
+
+  private void RunScript(object File, object Origin, object Rapid,
+                         ref object Planes, ref object Speeds, ref object Preview, ref object Info, ref object Path)
+  {
+    string file = Convert.ToString(File) ?? "";
+    string gh = this.Component?.OnPingDocument()?.FilePath;
+    if (!System.IO.File.Exists(file) && file.Length > 0 && !string.IsNullOrEmpty(gh))
+    {
+      string alt = System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(gh), "..", "nc", System.IO.Path.GetFileName(file)));
+      if (System.IO.File.Exists(alt)) file = alt;
+    }
+    if (!System.IO.File.Exists(file)) { Info = "NC file not found: " + file + "\nPick it with the File Path input."; return; }
+    Path = file;
+    var Lines = System.IO.File.ReadAllLines(file).Cast<object>().ToList();
+    var origin = Origin is Plane op && op.IsValid ? op : Plane.WorldXY;
+    double rapid = 100.0;
+    if (Rapid != null)
+      double.TryParse(Convert.ToString(Rapid, CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out rapid);
+    if (rapid <= 0) rapid = 100.0;
+    if (Lines.Count == 0) { Info = "The NC file is empty."; return; }
+
+    var text = Lines.SelectMany(l => (Convert.ToString(l) ?? "").Split('\n'))
+                    .Select(l => Comment.Replace(l, "").ToUpperInvariant()).ToList();
+    var blocks = text.Select(l => Word.Matches(l).Cast<Match>()
+                     .Select(m => (L: m.Groups[1].Value[0], V: double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)))
+                     .ToList()).ToList();
+    double? fx = null, fy = null, fz = null;
+    foreach (var b in blocks)
+      foreach (var w in b)
+      {
+        if (w.L == 'X' && fx == null) fx = w.V;
+        if (w.L == 'Y' && fy == null) fy = w.V;
+        if (w.L == 'Z' && fz == null) fz = w.V;
+      }
+
+    var warnings = new SortedSet<string>();
+    var pts = new List<Point3d>();
+    var spd = new List<double>();
+    double scale = 1.0, feed = double.NaN;
+    bool incremental = false, arcAbs = false, cycle = false;
+    int motion = 0, arcPlane = 17, moves = 0, arcs = 0;
+    double? px = null, py = null, pz = null;
+
+    void Add(Point3d p, double v)
+    {
+      if (pts.Count > 0 && pts[pts.Count - 1].DistanceTo(p) < 1e-6) return;
+      pts.Add(p); spd.Add(v);
+    }
+
+    foreach (var b in blocks)
+    {
+      if (b.Count == 0) continue;
+      double? X = null, Y = null, Z = null, I = null, J = null, R = null;
+      bool skip = false;
+      foreach (var w in b)
+      {
+        switch (w.L)
+        {
+          case 'G':
+            int g = (int)Math.Round(w.V * 10);  // G1 -> 10, G90.1 -> 901
+            if (g == 0 || g == 10 || g == 20 || g == 30) motion = g / 10;
+            else if (g == 170 || g == 180 || g == 190) arcPlane = g / 10;
+            else if (g == 200) scale = 25.4;
+            else if (g == 210) scale = 1.0;
+            else if (g == 900) incremental = false;
+            else if (g == 910) incremental = true;
+            else if (g == 901) arcAbs = true;
+            else if (g == 911) arcAbs = false;
+            else if (g == 800) cycle = false;
+            else if (g == 730 || g == 740 || g == 760 || (g >= 810 && g <= 890)) { cycle = true; warnings.Add("Canned cycles (G73-G89) are skipped."); }
+            else if (g == 40 || g == 100 || g == 920) skip = true;  // dwell, offsets: their X/Y/Z are no move
+            else if (g == 280 || g == 300 || g == 530) { skip = true; warnings.Add("G28/G30/G53 machine moves are skipped."); }
+            break;
+          case 'X': X = w.V; break;
+          case 'Y': Y = w.V; break;
+          case 'Z': Z = w.V; break;
+          case 'I': I = w.V; break;
+          case 'J': J = w.V; break;
+          case 'R': R = w.V; break;
+          case 'F': feed = w.V; break;
+        }
+      }
+      if (skip || cycle || (X == null && Y == null && Z == null)) continue;
+
+      double sx = px ?? (fx ?? 0) * scale, sy = py ?? (fy ?? 0) * scale, sz = pz ?? (fz ?? 0) * scale;
+      double tx = X.HasValue ? (incremental ? sx + X.Value * scale : X.Value * scale) : sx;
+      double ty = Y.HasValue ? (incremental ? sy + Y.Value * scale : Y.Value * scale) : sy;
+      double tz = Z.HasValue ? (incremental ? sz + Z.Value * scale : Z.Value * scale) : sz;
+      bool first = px == null;
+      px = tx; py = ty; pz = tz;
+      moves++;
+      var start = new Point3d(sx, sy, sz);
+      var end = new Point3d(tx, ty, tz);
+      double v = rapid;
+      if (motion != 0)
+      {
+        if (double.IsNaN(feed)) { warnings.Add("No F before the first cut: 5 mm/s used."); v = 5.0; }
+        else v = feed * scale / 60.0;
+      }
+      if (first || motion < 2) { Add(end, v); continue; }
+      if (arcPlane != 17) { warnings.Add("G18/G19 arcs are cut as straight lines."); Add(end, v); continue; }
+
+      Point3d c;
+      if (I.HasValue || J.HasValue)
+      {
+        double ci = (I ?? 0) * scale, cj = (J ?? 0) * scale;
+        c = arcAbs ? new Point3d(ci, cj, 0) : new Point3d(sx + ci, sy + cj, 0);
+      }
+      else if (R.HasValue)
+      {
+        double r = R.Value * scale, dx = tx - sx, dy = ty - sy, d = Math.Sqrt(dx * dx + dy * dy);
+        if (d < 1e-9) { warnings.Add("Full circles need I/J, not R: cut as a point."); Add(end, v); continue; }
+        // centre right of the chord for G2, left for G3; a negative R picks the long way round
+        double h = Math.Sqrt(Math.Max(0, r * r - d * d / 4)) * (r < 0 ? -1 : 1) * (motion == 2 ? -1 : 1);
+        c = new Point3d((sx + tx) / 2 - h * dy / d, (sy + ty) / 2 + h * dx / d, 0);
+      }
+      else { warnings.Add("Arc without I/J or R cut as a straight line."); Add(end, v); continue; }
+
+      double rad = Math.Sqrt((sx - c.X) * (sx - c.X) + (sy - c.Y) * (sy - c.Y));
+      double a0 = Math.Atan2(sy - c.Y, sx - c.X), a1 = Math.Atan2(ty - c.Y, tx - c.X);
+      double sweep = motion == 2 ? a0 - a1 : a1 - a0;
+      while (sweep <= 1e-9) sweep += 2 * Math.PI;  // equal start and end: full circle
+      int n = Math.Max(2, (int)Math.Ceiling(rad * sweep / ArcStep));
+      for (int k = 1; k <= n; k++)
+      {
+        double t = (double)k / n, a = motion == 2 ? a0 - sweep * t : a0 + sweep * t;
+        Add(k == n ? end : new Point3d(c.X + rad * Math.Cos(a), c.Y + rad * Math.Sin(a), sz + (tz - sz) * t), v);
+      }
+      arcs++;
+    }
+
+    var planes = pts.Select(p => new Plane(origin.PointAt(p.X, p.Y, p.Z), origin.XAxis, origin.YAxis)).ToList();
+    double len = 0, time = 0;
+    for (int i = 1; i < planes.Count; i++)
+    {
+      double d = planes[i].Origin.DistanceTo(planes[i - 1].Origin);
+      len += d; time += d / spd[i];
+    }
+    Planes = planes;
+    Speeds = spd;
+    Preview = planes.Count > 1 ? new PolylineCurve(planes.Select(p => p.Origin)) : null;
+    Info = string.Format(CultureInfo.InvariantCulture,
+      "{0} lines, {1} moves, {2} arcs -> {3} targets\npath {4:0} mm, about {5:0} s at the programmed speeds{6}",
+      text.Count, moves, arcs, planes.Count, len, time,
+      warnings.Count > 0 ? "\n" + string.Join("\n", warnings) : "");
+  }
+}

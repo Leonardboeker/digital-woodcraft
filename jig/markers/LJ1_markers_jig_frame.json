@@ -1,0 +1,249 @@
+{
+ "jig": "Log Jig v1, Digital Woodcraft (IAAC MAA01)",
+ "version": "v1 (2026-12-15)",
+ "units": "mm",
+ "frame": "Jig frame: origin on the top face of the base at its centre (midway between pin A and pin B, 2*T above the table); +X from pin A to pin B (along the log axis); +Z up; +Y = Z x X.",
+ "dictionary": "cv2.aruco.DICT_4X4_50",
+ "marker_edge_mm": 96.0,
+ "cell_mm": 16.0,
+ "quiet_zone_mm": 16.0,
+ "tile_mm": 128.0,
+ "tile_thickness_mm": 5.0,
+ "pocket_mm": 128.6,
+ "pocket_depth_mm": 5.0,
+ "print_files": "3d_print/LJ1_tile_ID<n>_white.stl + _black.stl: one object, two parts, face down (black inlay 0.8 mm)",
+ "corner_order": "OpenCV: 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left of the upright marker; every marker is glued with its top towards jig +Y",
+ "marker_plane_z_mm": 0.0,
+ "note_z": "pocket 5.0 mm deep with a 5.0 mm tile (3D print, or paper on a 5 mm board): marker face flush with the top of the base. Paper glued straight onto the pocket floor would be at z = -4.8 instead.",
+ "orientation_key": "tile and pocket have one bigger corner radius (top-left = -X/+Y side of each marker), so a tile fits upright only",
+ "markers": [
+  {
+   "id": 0,
+   "center": [
+    -620.0,
+    -272.0,
+    0.0
+   ],
+   "corners": [
+    [
+     -668.0,
+     -224.0,
+     0.0
+    ],
+    [
+     -572.0,
+     -224.0,
+     0.0
+    ],
+    [
+     -572.0,
+     -320.0,
+     0.0
+    ],
+    [
+     -668.0,
+     -320.0,
+     0.0
+    ]
+   ]
+  },
+  {
+   "id": 1,
+   "center": [
+    0.0,
+    -272.0,
+    0.0
+   ],
+   "corners": [
+    [
+     -48.0,
+     -224.0,
+     0.0
+    ],
+    [
+     48.0,
+     -224.0,
+     0.0
+    ],
+    [
+     48.0,
+     -320.0,
+     0.0
+    ],
+    [
+     -48.0,
+     -320.0,
+     0.0
+    ]
+   ]
+  },
+  {
+   "id": 2,
+   "center": [
+    620.0,
+    -272.0,
+    0.0
+   ],
+   "corners": [
+    [
+     572.0,
+     -224.0,
+     0.0
+    ],
+    [
+     668.0,
+     -224.0,
+     0.0
+    ],
+    [
+     668.0,
+     -320.0,
+     0.0
+    ],
+    [
+     572.0,
+     -320.0,
+     0.0
+    ]
+   ]
+  },
+  {
+   "id": 3,
+   "center": [
+    620.0,
+    272.0,
+    0.0
+   ],
+   "corners": [
+    [
+     572.0,
+     320.0,
+     0.0
+    ],
+    [
+     668.0,
+     320.0,
+     0.0
+    ],
+    [
+     668.0,
+     224.0,
+     0.0
+    ],
+    [
+     572.0,
+     224.0,
+     0.0
+    ]
+   ]
+  },
+  {
+   "id": 4,
+   "center": [
+    0.0,
+    272.0,
+    0.0
+   ],
+   "corners": [
+    [
+     -48.0,
+     320.0,
+     0.0
+    ],
+    [
+     48.0,
+     320.0,
+     0.0
+    ],
+    [
+     48.0,
+     224.0,
+     0.0
+    ],
+    [
+     -48.0,
+     224.0,
+     0.0
+    ]
+   ]
+  },
+  {
+   "id": 5,
+   "center": [
+    -620.0,
+    272.0,
+    0.0
+   ],
+   "corners": [
+    [
+     -668.0,
+     320.0,
+     0.0
+    ],
+    [
+     -572.0,
+     320.0,
+     0.0
+    ],
+    [
+     -572.0,
+     224.0,
+     0.0
+    ],
+    [
+     -668.0,
+     224.0,
+     0.0
+    ]
+   ]
+  }
+ ],
+ "probe_points": [
+  {
+   "name": "P1",
+   "xyz": [
+    -520.0,
+    -330.0,
+    0.0
+   ],
+   "hole": "dia 4 x 5 deep"
+  },
+  {
+   "name": "P2",
+   "xyz": [
+    520.0,
+    -330.0,
+    0.0
+   ],
+   "hole": "dia 4 x 5 deep"
+  },
+  {
+   "name": "P3",
+   "xyz": [
+    -520.0,
+    330.0,
+    0.0
+   ],
+   "hole": "dia 4 x 5 deep"
+  }
+ ],
+ "pins": {
+  "A": {
+   "xy": [
+    -600.0,
+    0.0
+   ],
+   "dia": 20.0,
+   "hole": "round"
+  },
+  "B": {
+   "xy": [
+    600.0,
+    0.0
+   ],
+   "dia": 16.0,
+   "hole": "slot along X, +-3"
+  },
+  "pin_top_z": -12.0
+ }
+}
