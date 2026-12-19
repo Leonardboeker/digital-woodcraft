@@ -1,7 +1,7 @@
 # Digital Woodcraft – robot scripts
 
 Grasshopper scripts for the IAAC seminar **MAA01 2026/27 · Digital Woodcraft – Adaptive Fabrication for Irregular
-Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz).
+Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.11, see [CHANGELOG.md](CHANGELOG.md).
 
 You draw your cuts on the wood in Rhino, one layer per kind of cut. The master script turns them into PRC robot
 commands for the ABB IRB 6700. Every team sends its finished program through this repo to the one person at the robot.
@@ -14,69 +14,95 @@ commands for the ABB IRB 6700. Every team sends its finished program through thi
    scan, Rhino and the robot one shared coordinate system, the jig frame. Designed, not built yet; the scan is
    registered outside these scripts, and the master does not take the jig frame yet (see [Log jig](#log-jig-jig)).
 2. **Design from a point cloud** (optional). `DW_Design.gh` turns a point cloud into sections, a top edge and a
-   centre line, places holes, a slot and saw cuts on them and pushes these lines onto `DW::Drill`, `DW::Slot` and
-   `DW::Saw`. It is a proposal made together with Claude, tested on a synthetic cloud so far, see
+   centre line, places holes, a slot and saw cuts on them and pushes them onto `DW::Drill`, `DW::Slot` and `DW::Saw`.
+   It is a proposal made together with Claude, tested on a synthetic cloud so far, see
    [below](#dw_designgh--a-proposal).
-3. **Lines on the DW layers.** The interface between all parts: a line on `DW::Drill` is a hole, a closed curve on
-   `DW::Pocket` is a pocket, and so on. Draw them by hand, or push them from any Grasshopper script.
-4. **Robot program.** `DW_Master.gh` turns every layer into robot paths, connects them through a safe plane above the
-   log and checks that every target is reachable and nothing collides.
-5. **Share.** Row 13 of the master saves the program as `exchange/<team>.json`. You push that one file to GitHub.
-6. **Run.** The person at the robot pulls the repo, opens a team file in `DW_Robot_Operator.gh`, checks it and runs it,
-   live over RWS or as a RAPID file.
+3. **Geometry on the DW layers.** The interface between all parts: a line on `DW::Drill` is a hole, a closed curve on
+   `DW::Pocket` is a pocket, a flat surface on `DW::Saw` is a chainsaw cut, and so on. Draw them by hand, or push them
+   from any Grasshopper script.
+4. **Robot program.** `DW_Master.gh` turns every layer into robot paths in the order set in 10 PROGRAM ORDER, connects
+   them through a safe plane above the log and checks that every target is reachable and nothing collides.
+5. **Share.** Row 12 of the master saves the program as `exchange/<team>.json`, together with the tool values, the
+   PRC build and the cell (stock, table and jig). You upload that one file on the GitHub page; no git needed.
+6. **Run.** The person at the robot pulls the repo and opens a team file in `DW_Robot_Operator.gh`. It compares the
+   team's tools, PRC build and cell with its own, simulates the program and runs it, live over RWS or as a RAPID file.
 
 ## Layers are the interface
 
-The master script takes all its geometry from the `DW::` layers of the open Rhino file (all but `DW::Scan` and the label layer `DW::NC`), plus a
-G-code file from `nc/` if you want one. So designing needs no Grasshopper: draw plain lines and curves in Rhino and put
-each one on the layer of its operation. One person per team then opens the master in Grasshopper, checks the result in
-row 12 and saves the team file in row 13.
+The master script takes all its geometry from the `DW::` layers of the open Rhino file (all but `DW::Scan` and the
+label layer `DW::NC`), plus a G-code file from `nc/` if you want one. So designing needs no Grasshopper: draw plain
+lines, curves and surfaces in Rhino and put each one on the layer of its operation. One person per team then opens the
+master in Grasshopper, checks the result in row 11 and saves the team file in row 12.
 
-- **Rhino only:** draw the line and put it on its layer; the master reads it from there.
-- **Grasshopper:** write the same lines onto the layers from your own definition. `DW_Design.gh` shows one way to do it.
-- **CAM:** a 3-axis G-code file in `nc/` comes in through rows 09 and 10.
+- **Rhino only:** draw the geometry and put it on its layer; the master reads it from there.
+- **Grasshopper:** write the same geometry onto the layers from your own definition. `DW_Design.gh` shows one way.
+- **CAM:** a 3-axis G-code file in `nc/` comes in through row 09.
 
 ![The example log rhino/DW_Example.3dm: one feature per layer, each in its layer colour](docs/img/layers_example.png)
 
-*`rhino/DW_Example.3dm`: one feature per layer. The lines are drawn thicker here, and the log is see-through so that
-the drill lines inside it show.*
+*`rhino/DW_Example.3dm`: one feature per layer, on the placeholder table and jig. The lines are drawn thicker here,
+and the log is see-through so that the drill lines inside it show.*
 
 | Layer | Colour (RGB) | Draw | Row |
 |---|---|---|---|
-| `DW::Stock` | brown 150,110,70 | The stock (log) as a closed solid | 02 |
-| `DW::Table` | grey 140,140,140 | Table and supports as solids (collision only) | 11 |
-| `DW::Drill` | red 214,39,40 | A line from the entry point down to the bottom of each hole | 03 |
+| `DW::Stock` | brown 150,110,70 | The stock (log) as a closed solid or a mesh; several objects are fine | 02 |
+| `DW::Table` | grey 140,140,140 | The robot table as solids or meshes (collision and saw check) | 10 |
+| `DW::Jig` | dark grey 90,90,90 | Cradles, straps and clamps as solids or meshes (collision and saw check) | 10 |
+| `DW::Drill` | red 214,39,40 | One line per hole, from the entry down to the bottom (the higher end is the entry) | 03 |
 | `DW::Pocket` | orange 255,127,14 | Closed outlines on the stock surface | 04 |
-| `DW::Contour` | purple 148,103,189 | Curves on the stock; the side the cutter runs on is set in row 05 | 05 |
+| `DW::Contour` | purple 148,103,189 | Curves on the stock; the tool side is set in row 05 | 05 |
 | `DW::Slot` | pink 227,119,194 | Slot centre lines (slot as wide as the cutter) | 06 |
 | `DW::Slot_Inclined` | cyan 23,190,207 | Straight centre lines for tilted slots | 07 |
-| `DW::Saw` | olive 188,189,34 | Chainsaw cut lines on top of the stock | 08 |
-| `DW::NC` | green 44,160,44 | Only a label in the example; NC files go into `nc/` | 09, 10 |
+| `DW::Saw` | olive 188,189,34 | One flat surface per chainsaw cut (see row 08) | 08 |
+| `DW::NC` | green 44,160,44 | Only a label in the example; NC files go into `nc/` | 09 |
 | `DW::Scan` | teal 0,137,123 | Point cloud of a scan (mm, world coordinates), read only by `DW_Design.gh` | – |
 
 Every operation has one colour, the same in three places: its Rhino layer, its input group in Grasshopper and its
 path in the viewport. Keep the colours when you add layers of your own: a new operation gets a new colour in all three
 places.
 
+**Depth from a sublayer.** Rows 04 to 07 cut every curve as deep as their depth slider, unless the curve sits on a
+sublayer named `depth` and a number in millimetres: a curve on `DW::Pocket::depth 15` is cut 15 mm deep, one on
+`DW::Slot::depth 7.5` 7.5 mm. Write a space, a decimal point if needed and no unit. Each depth gets its own sublayer,
+so one file can hold pockets of several depths.
+
+**What the master reads**
+- Hidden objects, and everything on a hidden layer, are not cut. Locked objects are. `DW::Stock`, `DW::Table` and
+  `DW::Jig` count even when hidden.
+- Every curve must lie on the stock: its middle, or for a drill line its entry, within 5 mm of the stock surface. A saw
+  surface must cut into the stock. Anything else, a leftover at Z 0 for example, is left out and drawn magenta, and
+  11 CHECK reads `False` until you move or delete it.
+- Objects on a `DW::` layer that no row reads also make 11 CHECK read `False`: a typo in a layer name, a depth sublayer
+  the rows cannot read (`depth 5mm`), or a line on `DW::Saw` (saw cuts are surfaces since version 0.11).
+- A row with nothing to cut adds nothing to the program. Some of its components then turn orange (no data); that is
+  expected.
+
 ## Quick start for teams
 
-You need Rhino 8 with Grasshopper, PRC 1.817 or newer (Robots in Architecture) with a licence, and GitHub Desktop.
+You need Rhino 8 with Grasshopper and PRC 1.817 (Robots in Architecture) with a licence. Git is not needed.
 
-1. Clone the repo with GitHub Desktop (File → Clone repository).
-2. Open `rhino/DW_Example.3dm`, then `grasshopper/DW_Master.gh`.
-3. Draw your features on the `DW::` layers (table above). Every row picks up its own layer.
+1. Get the repo: on its GitHub page, **Code → Download ZIP**, and unpack it (or clone it with GitHub Desktop).
+2. Open `rhino/DW_Template.3dm` and save it under your team name (File → Save As). It holds the `DW::` layers and the
+   cell: the robot table and the jig, placeholders until the real cell is measured. Then open
+   `grasshopper/DW_Master.gh`.
+3. Put your log on `DW::Stock` and draw your features on the `DW::` layers (table above). Every row picks up its own
+   layer. `rhino/DW_Example.3dm` shows one feature per layer.
 4. Set the cutter and the speeds in **01 SETTINGS**.
-5. **12 CHECK** must read `True`: every target reachable, no collision. Scrub the Simulation slider in 11 ROBOT INPUT.
-6. In **13 SHARE** type your team name and press Save. This writes `exchange/<team>.json` in your clone. The script finds that
-   folder from the .gh file, so keep `DW_Master.gh` in `grasshopper/`; a copy saved elsewhere writes somewhere else.
-7. In GitHub Desktop: commit that one file, then Push.
+5. Change the order of the rows in **10 PROGRAM ORDER** if you need another one.
+6. **11 CHECK** must read `True`: every target reachable, no collision, no saw cut that cannot run, no curve left out,
+   nothing unread and at least one cutting path. The report under it says which one failed. Scrub the Simulation
+   slider in 10 ROBOT INPUT.
+7. In **12 SHARE** type your team name and press Save. This writes `exchange/<team>.json`, and only while 11 CHECK reads
+   `True`. The script finds that folder from the .gh file, so keep `DW_Master.gh` in `grasshopper/`.
+8. Upload it: on the repo's GitHub page open `exchange/`, then **Add file → Upload files**, drop your team file and
+   press Commit changes. Uploading needs write access: the repo owner adds each team's GitHub account as a collaborator.
 
 ## The master script
 
-One row per operation, read from left to right. Blue groups are general settings, grey groups are the steps. The inputs
-sit in one column on the left, and every group has a heading and a short note on what it does. Only two
-components are C# (the NC reader and the team file save, source in `scripts/`); everything else is native Grasshopper
-and PRC.
+One row per operation, read from left to right. Blue groups are inputs, grey groups are the steps. The inputs sit in
+one column on the left, and every group has a heading and a short note on what it does. The master has two C#
+components (the NC reader and the team file save) and the operator one (the team file check), source in `scripts/`;
+everything else is native Grasshopper and PRC.
 
 ![Master script canvas](docs/img/canvas_master.png)
 
@@ -86,30 +112,46 @@ and PRC.
 - Millimetres. All speeds are **mm/s**, because PRC works in mm/s (mm/min ÷ 60).
 - Every target plane lies on the wood with **Z pointing out of the material**.
 - Tool numbers: **1 = spindle, 2 = chainsaw** (RAPID `tool_1`, `tool_2`). The number is also the PRC tool name.
-- Program order (row 11): home → rows 03–07 → NC file → home → stop for the tool change → chainsaw (row 08) → home.
-  Every path enters and leaves through the safe plane (next section).
+- The program: home → stop ("start the spindle") → joint move to a start pose above the first path → the spindle
+  paths in the order of 10 PROGRAM ORDER → home → stop ("spindle off, mount the chainsaw, start it") → joint move to
+  the chainsaw start pose → the saw cuts → home → message "program done". A part with no paths is left out with its
+  stop, so a program without saw cuts has no tool change.
+- Every path enters and leaves through the safe plane (next section).
 
 ## Safe moves between cuts
 
 All moves between two cuts are made in one place, so nobody has to think about them per row.
 
-- **The safe plane (row 02)** lies flat above the stock: the top of the stock plus "Safe height above stock" from
-  01 SETTINGS (50 mm by default). The viewport draws it as a blue-grey frame (RGB 90,130,170) over the stock.
-- **Each operation row (03–10)** only makes its own cut: fast to the approach point, plunge, feed, back out along
+- **The safe plane (row 02)** lies flat above the stock: the top of all stock objects plus "Safe height above stock"
+  from 01 SETTINGS (50 mm by default). The viewport draws it as a blue-grey frame (RGB 90,130,170) over the stock.
+- **Each operation row (03–09)** only makes its own cut: fast to the approach point, plunge, feed, back out along
   the tool axis.
-- **11 SAFE MOVES** puts every path, one by one, through PRC's Safe Plane component: down from the safe plane at
-  the start of the path, up to it at the end. Between two paths the tool always crosses at safe height. The top
-  component takes the spindle rows in program order, the bottom one the chainsaw.
-- **11 SIMULATION** runs the whole program, these moves included, against the stock and the table from 11 CELL;
-  **12 CHECK** shows the result. `True` means every target is reachable and nothing collides. The tool hulls count; the cutter and the chainsaw
-  bar do not, since they are meant to cut.
+- **10 SAFE MOVES** puts every path, one by one, through PRC's Safe Plane component: down from the safe plane at
+  the start of the path, up to it at the end. Between two paths the tool always crosses at safe height.
+- **10 START POSES:** the first move of each tool is a joint move (PTP) to a pose above its first path, with the arm in
+  front, elbow up and wrist not flipped (posture 000). A linear first move from home could swing the arm over its back.
+- **10 SIMULATION** runs the whole program, these moves included, against the stock, the table and the jig from
+  10 CELL, with PRC's collision check on (programmed and interpolated positions). PRC checks the robot's own links;
+  the tools are not part of its check. The chainsaw's sweep is checked on its own in 08 SAW CHECK.
+- **11 CHECK** shows the result, and the report under it counts every reason it can fail.
 - The plane is flat. A log that rises above it, or a jig higher than the stock, needs a larger safe height.
 
 ![Spindle milling the example pocket, with the safe plane drawn as a blue-grey frame above the log](docs/img/sim_spindle.png)
 
-![11 SAFE MOVES and 11 PROGRAM](docs/img/row11_safe_moves.png)
+![10 PROGRAM ORDER, SAFE MOVES and START POSES](docs/img/row10_safe_moves.png)
 
 ## Notes per row
+
+**01 Settings – cutter.** The step down is at most the cutter radius and the stepover at most half the cutter
+diameter: the sliders stop there, and a larger step down is cut back to the radius.
+
+**03 Drill – direction and pecks.** The higher end of each line is taken as the entry, so it does not matter which way
+you drew it. A level line has no higher end: tilt it a little. The drill goes down one step down per peck and comes
+back above the hole after every peck, to clear the chips.
+
+**05 Contour – tool side.** On a closed curve "Outside" and "Inside" mean what they say, whichever way the curve was
+drawn. On an open curve "Outside" is the right-hand side of the drawing direction, seen from above, and "Inside" the
+left: flip the curve (Rhino `Flip`) to change sides. "On the line" runs the cutter centre on the curve.
 
 **07 Inclined slot – cutter offset correction.** Tilting a ball-end cutter about its tip moves the cut off the drawn
 line. Row 07 tilts the tool about the ball centre, one cutter radius above the tip, so the cut stays on the line.
@@ -117,29 +159,48 @@ For a flat end mill set "Cutter end" to "Flat end": it then tilts about the tip.
 
 ![Row 07](docs/img/row07_cutter_offset.png)
 
-**08 Chainsaw – drop cut.**
-- Draw each line on top of the stock towards the far side: the bar tip goes to the **end** of the line.
-- Each line must be **shorter than the bar**.
-- The saw goes above the end point, drops to the cut depth at saw feed (5 mm/s by default), then comes back up. It
-  stops exactly on every target (`FINE`).
-- The motor and holder sit behind the start of the line and come down beside the stock. Keep that side free of
-  supports and jig parts.
-- The bevel angle turns the cut about the drawn line.
+**08 Chainsaw – a surface per cut.**
+- Draw each cut as a **flat surface**: the face you want to keep. Its **normal points to the waste side**, where the
+  kerf goes (the bar runs half a kerf off the surface). Its **bottom edge is the depth**. A tilted surface gives a bevel.
+- Draw it across the whole log and at least 50 mm past the far side (30 mm plus the saw stroke): the bar tip stays in
+  the air there, away from kickback. The viewport draws the normal as a red arrow.
+- The cut: above the far end at approach speed, into the wood at half the saw feed, then down in passes ("Saw
+  passes"), pulling back by the stroke and forward again each time (a saw-tooth path). The last 20 mm of wood, where
+  the bar breaks out at the bottom, go at half feed again. Then up at the retract speed. The saw stops exactly on every
+  target (`FINE`).
+- **08 SAW CHECK** turns a cut red, and 11 CHECK `False`, when the bar's sweep hits the table or the jig, wood lies
+  before the surface (toward the robot), the bar is too short for the width of the log, or the bar tip would touch the
+  wood. A deep cut between two cradles pinches the bar: that is only a warning, saw in the overhang where you can.
 
-![Row 08](docs/img/row08_chainsaw.png)
+![Row 08: chainsaw input, cut frame](docs/img/row08_chainsaw.png)
 
-**09 / 10 NC file.** Two ways to run a 3-axis G-code file; pick one with the value list in 09 NC INPUT.
-- **09 own reader** (`scripts/nc_reader.cs`): G0/G1/G2/G3 with I/J or R, G17, G20/G21, G90/G91. F is read as mm/min and
-  divided by 60. Arcs become 1 mm chords and the path blends with `z1`. G18/G19 arcs are cut as straight lines; canned cycles and G28/G30/G53
-  moves are skipped, all with a warning in Info. Without an F before the first cut it uses 5 mm/s. If the saved file
-  path does not exist (a file picked on another computer), it looks for the same file name in the repo's `nc/`.
-- **10 PRC import** (PRC's Import Generic NC), for comparison: arcs stay arcs (MoveC) and it blends with `z50`. Its
-  Orient Point input has no effect, and its targets are turned 180° about Z against row 09, so axis 6 turns about
-  180° on the first move.
+![08 SAW CHECK](docs/img/row08_saw_check.png)
+
+**09 NC file.** A 3-axis G-code file, read by the C# component in row 09 (`scripts/nc_reader.cs`). The file path in
+09 NC INPUT is empty by default, so the program has no NC part; pick `nc/example_pocket.nc` there to try it.
+- G0/G1/G2/G3 with I/J or R, G17, G20/G21, G90/G91. F is read as mm/min and divided by 60. Arcs become 1 mm chords and
+  the path blends with `z1`. An arc that ends on its start point (CAM output rounded to 0.01 mm) is a full circle.
+- Warnings in Info: G18/G19 arcs are cut as straight lines; canned cycles (G73–G89) are skipped until G80 or the next
+  G0–G3; G28/G30/G53 moves are skipped; G10/G92 offsets and G41/G42 cutter compensation are ignored; a program that
+  starts in G91 starts at the NC zero. Without an F before the first cut it uses 5 mm/s. If the saved file path does
+  not exist (a file picked on another computer), it looks for the same file name in the repo's `nc/`.
 - The NC zero sits on the plane "NC zero in Rhino" (world origin by default). The example file is written in Rhino
   world coordinates.
+- PRC's own Import Generic NC is not used: it has no input for the NC zero.
 
-![Rows 09 and 10](docs/img/rows09_10_nc.png)
+![Row 09](docs/img/row09_nc.png)
+
+**10 Program order.** Every row plugs into a numbered slot: spindle slots 1 to 6 hold rows 03 to 07 and the NC file,
+slots 7 and 8 are free for rows of your own; the chainsaw has slot 1 for row 08 and a free slot 2. To change the order,
+move the wires between the slots. A new row of your own: copy a row, change it, and plug its last output into a free
+slot.
+
+**11 Check** reads `True` only when all of these hold: every target reachable, no collision, no saw cut red, no curve
+left out, nothing unread on the `DW::` layers, and at least one cutting path. The report counts each one.
+
+**12 Share** writes the team file only while 11 CHECK reads `True`. Besides the program it carries the tool values
+(cutter, step down, stepover, spindle TCP, cutter length, chainsaw bar, holder and kerf), the PRC build and the cell:
+the stock, table and jig objects, so the person at the robot sees what you planned on.
 
 **Feeds and speeds.** Feed (mm/min) = rpm × flutes × chip load. At the default 20 mm/s (1,200 mm/min) a two-flute
 cutter at 18,000 rpm takes 0.03 mm per tooth, which tends to burn wood. Lower the rpm or raise the feed, start slow
@@ -150,21 +211,32 @@ and look at the chips: dust or burn marks mean the chips are too thin.
 One person sits at the robot, and everyone else keeps working on their own laptop. Each team writes only its own
 `exchange/<team>.json`, so nobody overwrites anybody else, as long as every team picks its own name. The file name is
 the team name in lower case; every run of characters other than a–z, 0–9, `-` and `_` becomes one `_`, and `_` at
-either end is dropped ("Team A" becomes `team_a.json`). Anyone can clone the repo, but pushing needs write access: each
-team needs a GitHub account that the repo owner adds as a collaborator.
+either end is dropped ("Team A" becomes `team_a.json`). Anyone can download the repo, but uploading needs write access:
+each team needs a GitHub account that the repo owner adds as a collaborator.
 
-- **Teams:** Pull → work in `DW_Master.gh` → Save in row 13 → commit the team file → Push.
-- **Operator:** Pull → open the team's Rhino file → open `DW_Robot_Operator.gh` → pick the team file in 01 → set 02 to
-  the tool values of the team's master and check 04 against the controller → Valid must read `True`, scrub the
-  simulation. The team file holds only the program: the stock and the table for the check come from `DW::Stock` and
-  `DW::Table` of the open Rhino file (03 CELL). Then one of two ways to the robot:
-  - **05 live over RWS:** Run = True at a low override, and back to False after the run. Never save the file with
-    Run on. The robot's IP goes into the core's settings (double-click the core).
-  - **06 RAPID file**, for a cell without RWS: double-click the core in 06, set Save File = True and pick a folder,
-    then load the `.mod` on the controller (FlexPendant or RobotStudio). Both cores get the same program, so their
-    times must match.
-- Never commit passwords or robot logins. PRC stores the core settings (robot IP, save folder) inside the .gh file,
-  so do not commit the .gh files after changing them locally.
+- **Teams:** download or pull → work in `DW_Master.gh` → Save in row 12 → upload the team file (Quick start, step 8).
+- **Operator, in Grasshopper:** pull the repo (or download it again) → open the cell's Rhino file, with the real
+  table and jig and the log on `DW::Stock` → open `DW_Robot_Operator.gh` → pick the team file in 01.
+  - **03 TEAM FILE CHECK** lists the file's save time, the number of moves, the program time in this cell and the
+    team's tool values. A line starting with `!` needs a look: a different cutter (mount that one, or the team plans
+    again), another PRC build, or a cell that differs by more than 5 mm. The team's cell is drawn in orange over yours.
+    The check follows the file: a new pull shows up without pressing anything.
+  - Set 02 to the tools as mounted, check 04 against the controller, and Valid must read `True`. Scrub the simulation.
+- **Operator, at the robot:**
+  1. Measure both TCPs with the spike method and put them into 02 (see [IAAC tools](#iaac-tools--placeholders-until-measured)).
+  2. Check that the log sits on the jig as drawn, the straps are tight and nothing lies in the path of the chainsaw.
+  3. Start at a low override (25 % or less) with the hand on the enabling device. Watch the first approach above
+     the wood before you raise the speed.
+  4. The program stops with a message on the pendant: start the spindle and press Start. At the tool change it stops
+     again: spindle off, mount the chainsaw, start it, press Start. At the end it asks you to switch the tool off.
+  5. **05 live over RWS:** Run = True, and back to False after the run. Never save the file with Run on. The robot's
+     IP, user and password go into the core's settings (double-click the core); never save the file with the password.
+  6. **06 RAPID file**, for a cell without RWS: double-click the core in 06, set Save File = True and pick a folder.
+     PRC writes a `.mod` file. RobotWare 7.1 and later load modules as `.modx` in UTF-8: open the file in RobotStudio
+     and save it (it converts the file), or save it as UTF-8 without BOM under the name `.modx` (RAPID overview, RW 7,
+     section Modules). Both cores get the same program, so their times must match.
+- Never upload passwords or robot logins. PRC stores the core settings (robot IP, save folder) inside the .gh file,
+  so do not upload the .gh files after changing them locally.
 
 **Why this helps.** One person can stay at the robot while the teams keep working on their laptops, and the operator
 runs whichever program is ready. The teams can also share their operations: every program sits in `exchange/` as a
@@ -183,10 +255,10 @@ scan could feed the layers. Use it, change it or leave it out: the master does n
 You **design** operations with sliders, one button **pushes** the result onto the `DW::` layers, and `DW_Master.gh`
 reads those layers exactly as before.
 
-![Design script: point cloud, sections, top edge and centre line, then drill lines, a slot and saw cuts](docs/img/design_cloud_to_cuts.png)
+![Design script: point cloud, sections, top edge and centre line, then drill lines, a slot and saw surfaces](docs/img/design_cloud_to_cuts.png)
 
 *The synthetic test cloud with what row 02 derives from it (sections, top edge, centre line) and what rows 03 to 05
-design on top (holes, slot, saw cuts). Drawn thicker than in Rhino.*
+design on top (holes, slot, saw surfaces). Drawn thicker than in Rhino.*
 
 ![Design script canvas](docs/img/canvas_design.png)
 
@@ -208,10 +280,11 @@ Row numbers below are those of the design script, not of the master.
 |---|---|---|---|
 | 03 | holes spread along the top edge, straight down | `DW::Drill` | a line from the entry point down to the hole bottom |
 | 04 | one curve on the log surface, beside the top edge | `DW::Slot` | slot centre line on the stock surface, following the log |
-| 05 | one cross cut per section, from a margin before the near edge to the far side | `DW::Saw` | lines on top of the stock, drawn to the far side, each shorter than the bar |
+| 05 | one cross cut per section: a flat surface from a margin before the near side to a margin past the far side, down to the cut depth | `DW::Saw` | one flat surface per cut, normal on the waste side, at least 50 mm past the far side |
 
-Defaults on the example log: 5 holes (60 mm deep), 1 slot curve, 6 cuts of about 350 to 370 mm (longest cut 400 mm; the
-master's default bar is 450 mm). With them **12 CHECK reads `True`** in the master.
+Row 05 has three inputs: the margin past the log (60 mm), the cut depth below the top (100 mm) and the waste side
+(right or left, seen from the robot). Defaults on the example log: 5 holes (60 mm deep), 1 slot curve, 6 saw surfaces.
+With them **11 CHECK reads `True`** in the master.
 
 ### What the push does
 
@@ -219,22 +292,19 @@ master's default bar is 450 mm). With them **12 CHECK reads `True`** in the mast
   objects instead of stacking more; fewer objects remove the extra ones. The tag is saved in the `.3dm`, so this also
   holds after closing and reopening the file.
 - It does **not** touch other objects on those layers. The master reads *every* object on a layer. If you start from
-  the original `rhino/DW_Example.3dm`, delete its example objects on `DW::Drill`, `DW::Slot` and `DW::Saw` before the
-  first push (`rhino/DW_Example_Design.3dm` has them removed already).
+  `rhino/DW_Example.3dm`, delete its example objects on `DW::Drill`, `DW::Slot` and `DW::Saw` before the first push
+  (`rhino/DW_Example_Design.3dm` has them removed already).
 - The script sets `DW::Drill`, `DW::Slot` and `DW::Saw` to the colours of the layer table above, so the Rhino layer,
-  the input group and the preview share one colour. `DW::Scan` is new and teal (0,137,123).
+  the input group and the preview share one colour.
 - Rhino must be idle: if a command is running, press Esc and push again. An empty result removes the old objects.
 
 ### Design and master in the same Rhino
 
-- Grasshopper solves **only the file in front**: switching to the other file enables it and pauses the one you left
-  (checked through the Grasshopper API).
+- Grasshopper solves **only the file in front**: switching to the other file enables it and pauses the one you left.
 - The master reads its layers through Geometry Pipelines. A master that sat in the background does not notice the first
-  push into empty layers by itself: switch to it and press **F5**. Replacing objects that are already there it picked
-  up on its own in a test.
-- Tested with a copy of the master: Valid `True` after every push (2, 3, 4 and 5 holes), program time about 1150 s with
-  the defaults.
-- A shared file (the design script writes it, the master reads it) would also work, but is not built.
+  push into empty layers by itself: switch to it and press **F5**.
+- Tested with a copy of the master: 11 CHECK reads `True` after a push with the defaults (5 holes, 1 slot, 6 saw
+  surfaces), program time about 1310 s.
 
 ### Your own scan
 
@@ -242,7 +312,9 @@ master's default bar is 450 mm). With them **12 CHECK reads `True`** in the mast
   "Scan layer DW::Scan". Millimetres, Rhino world coordinates. Several cloud objects are merged, hidden and locked ones
   count too. Keep nothing else on that layer.
 - The log lies roughly flat with its axis across the *Far side direction* (horizontal, away from the robot; default +X,
-  as the master expects: robot at the world origin, log in front of it at +X with its axis along Y). Change that vector if your setup differs.
+  as the master expects: robot at the world origin, log in front of it at +X with its axis along Y). Change that
+  vector if your setup differs.
+- The master needs the log itself on `DW::Stock`, as a closed solid or a mesh (for example the meshed scan).
 
 ### Limits
 
@@ -252,7 +324,7 @@ master's default bar is 450 mm). With them **12 CHECK reads `True`** in the mast
 - Rhino's own *Point Cloud Section* and *Contour* gave no usable result on noisy clouds in the tests, so the script cuts
   its own slabs of points (slider *Section slab thickness*).
 - No real scan was available yet: the registration of a scan into the world frame is not part of this script.
-- Native Rhino 8 components only, no C#, no plugins. Tested in Rhino 8.36.
+- Native Rhino 8 components only, no C#, no plugins. Tested in Rhino 8.
 
 ## Log jig (`jig/`)
 
@@ -268,8 +340,11 @@ How it ties into the scripts:
 - **Scan:** the six ArUco markers sit at known positions in the jig frame. Fitting them (outside these scripts, in
   your scan or photogrammetry software, see `jig/README.md` step 4) puts the scan into that frame, and the registered
   cloud goes onto `DW::Scan`, where `DW_Design.gh` reads it.
-- **Robot:** touching the probe points P1, P2 and P3 with a calibration spike gives the jig frame in robot coordinates.
+- **Robot:** touching the probe holes P1, P2 and P3 with a pointed calibration spike gives the jig frame in robot
+  coordinates. A 90° spike stops **2.0 mm below the top face** of the base, in the Ø4 hole.
 - **CNC:** the plywood parts are cut on a 3-axis CNC from two sheets of 21 mm birch plywood (DXFs in `jig/DXF/`).
+- **Cell:** draw the cradles and straps on `DW::Jig` and the robot table on `DW::Table`, so the collision check and the
+  saw check see them.
 
 ![The jig parts nested on two sheets of 2500 × 1250 plywood](jig/images/LJ1_07_flat_parts_sheets.png)
 
@@ -278,9 +353,10 @@ How it ties into the scripts:
   works in robot coordinates (robot base at the world origin, log along Y, far side +X) and has no jig frame input yet.
 - Until it has one: in `DW_Design.gh` set *Far side direction* to the jig's Y axis that points away from the robot.
   Before running the master, move the stock and the pushed geometry with Orient3Pt from P1, P2, P3 of the jig model
-  onto the same points probed on the robot (`jig/README.md`, step 7).
-- The master reads the log from `DW::Stock` as a solid (Brep or extrusion). A scanned log needs a solid there too; a
-  mesh is not read.
+  onto the same points probed on the robot (`jig/README.md`, step 7). Take P1 to P3 in the model 2.0 mm below the top
+  face as well, where the spike stops, or everything lands 2 mm low.
+- The same three points could define a work object on the controller (origin P1, X toward P2, Y toward P3), so the
+  program runs in the jig frame. The master writes all targets in the robot base frame for now.
 
 ## IAAC tools – placeholders until measured
 
@@ -290,50 +366,62 @@ The values come from the IAAC robot and tool list. All tool sizes in the script 
   robot base at the world origin, without a linear track.
 - **Tool 1, spindle:** IAAC Small Spindle, Suhner UAL 23-RF, 1.8 kW, 2,500–23,500 rpm, collets 3–12 mm (so the
   cutter diameter slider runs from 3 to 12 mm). TCP placeholder: 300 mm along the flange axis.
-- **Tool 2, chainsaw:** electric chainsaw on a custom metal holder. In the script the bar sticks out sideways, along
-  tool X; the TCP is the lower edge of the bar nose. Placeholders: bar 450 mm, holder (flange to bar edge) 250 mm,
-  which gives `tframe [[450,0,250],[0.7071,-0.7071,0,0]]`.
+- **Tool 2, chainsaw:** an electric chainsaw on a custom metal holder, probably a Makita with a 450 mm bar (to be
+  checked on its type plate). In the script the bar sticks out sideways, along tool X; the TCP is the lower edge of the
+  bar nose. Placeholders: bar 450 mm (cutting length bar − 35 mm), holder (flange to bar edge) 350 mm, kerf 7 mm,
+  which gives `tframe [[450,0,350],[0.7071,-0.7071,0,0]]`. The holder must be long enough to keep the wrist above the
+  log in a deep cut: with 250 mm the wrist hit the log in the example. Measure the kerf on a test cut.
 - **Tool shapes:** both tools are simple stand-in solids. The real meshes of the spindle and the chainsaw with their
-  holders would make the collision check meaningful, and more operations can be built on them.
+  holders would make the pictures right, and more operations can be built on them.
 - **Before cutting**, measure both TCPs with the spike method (4 poses with a long and a short spike, tool length from
-  the holder face), then copy the controller's calibrated tools, load included, in **04 CONTROLLER TOOLS** of the
-  operator file. PRC itself writes its tools with a 0.001 kg load.
+  the holder face) and put them into 02 of the operator file and 01/10 of the master. PRC writes its tools with that
+  TCP but with a load of 0.001 kg: **04 CONTROLLER TOOLS** copies only the load of the controller's calibrated tools
+  (`tool_1.tload := tSpindle.tload;`), once their names are known.
 
-![Chainsaw above its cut line](docs/img/sim_chainsaw.png)
+![Chainsaw in its cut](docs/img/sim_chainsaw.png)
+
+*The chainsaw in its cut, with the log and the saw surface drawn see-through: the bar runs through the log and its tip
+stays past the far side.*
 
 ## What is in here
 
 | Path | What it is |
 |---|---|
-| `grasshopper/DW_Master.gh` | The script each team uses: one row per operation, simulation, check, save |
-| `grasshopper/DW_Robot_Operator.gh` | For the one person at the robot: loads a team file, checks it, runs it live over RWS or writes it as a RAPID file |
-| `grasshopper/DW_Design.gh` | Optional design script (a proposal): point cloud → curves → drill, slot and saw lines on the `DW::` layers |
+| `grasshopper/DW_Master.gh` | The script each team uses: one row per operation, program order, simulation, check, save |
+| `grasshopper/DW_Robot_Operator.gh` | For the one person at the robot: loads a team file, checks tools and cell, runs it live over RWS or writes it as a RAPID file |
+| `grasshopper/DW_Design.gh` | Optional design script (a proposal): point cloud → curves → drill lines, slot and saw surfaces on the `DW::` layers |
+| `rhino/DW_Template.3dm` | Start file for a team: the `DW::` layers, the robot table and the jig (placeholders) |
 | `rhino/DW_Example.3dm` | Example log with one feature per layer |
 | `rhino/DW_Example_Design.3dm` | Example for the design script, with a **synthetic** test cloud on `DW::Scan` |
 | `nc/example_pocket.nc` | Example 3-axis G-code (a pocket in the example log) |
-| `scripts/nc_reader.cs`, `scripts/save_team_file.cs` | Source of the only two C# components (NC import, team file save) |
+| `scripts/nc_reader.cs`, `scripts/save_team_file.cs`, `scripts/team_cell.cs` | Source of the three C# components (NC import, team file save, team file check) |
 | `exchange/` | Team programs as JSON, one file per team |
 | `jig/` | LJ1 log jig (designed, not built yet): Rhino model, DXFs for the CNC, ArUco markers, guide in `jig/README.md` |
 | `docs/img/` | Pictures of the canvases, the example files and the simulation |
+| `CHANGELOG.md` | What changed in each version |
 
 ## Not included
 
 - No tool changer: the tool change is manual (the program stops with a message on the pendant).
 - No linear track and no turntable: the robot base sits at the world origin. Set up your cell before cutting.
-- Tool shapes and TCPs are placeholders. The chainsaw bar is drawn but not checked for collisions, since it is
-  meant to cut.
+- Tool shapes and TCPs are placeholders. PRC's collision check covers the robot's links, not the tools; the chainsaw's
+  sweep is checked against the table and the jig in row 08, the cutter is not checked.
 - Scanning and registration happen outside these scripts: `jig/README.md` describes the markers and the fit, and the
   registered cloud goes onto `DW::Scan`. The jig is designed, not built or tested.
 - NC import is 3-axis only.
 
 ## Open questions
 
-- Which IRB 6700 cell, base frame and track position does the seminar use?
-- Real TCP and load of the spindle and the chainsaw, the bar length and the holder geometry.
+- Which IRB 6700 cell, base frame and track position does the seminar use? The table and jig in the Rhino files are
+  placeholders until the cell is measured.
+- Real TCP and load of the spindle and the chainsaw, the names of their calibrated tools on the controller, the bar
+  length, the holder geometry and the kerf.
+- Can the program switch the spindle and the chainsaw through a controller output, instead of stopping for the
+  operator?
 - Meshes or CAD files of both end effectors with their holders, to replace the stand-in tool shapes.
 - Which cutters (diameter, length) are available for the Suhner spindle?
-- The robot table's hole pattern for the jig pins, and how the jig frame gets into the master.
-- How each team's Rhino file (stock and table) reaches the operator; the team file carries only the program.
+- The robot table's hole pattern for the jig pins, and how the jig frame gets into the master (a work object or a
+  frame input).
 
 ---
 
