@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Woodcraft · Team file viewer</title>
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="vendor/three.core.min.js">
+<style>
+  :root { --paper: #f3f3f1; --white: #fff; --ink: #1b1b1b; --grey: #6b6b6b; --rule: #d9d9d6; --font: Inter, Arial, Helvetica, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font: 14px/1.4 var(--font); }
+  body { display: grid; grid-template: "top top" 52px "view side" 1fr "time side" 84px / 1fr 380px; }
+  body > * { min-width: 0; }  /* a long line must not widen its grid column past the screen */
+  #top { grid-area: top; display: flex; align-items: center; gap: 18px; padding: 0 18px; background: var(--white); border-bottom: 1px solid var(--rule); }
+  #top img { height: 22px; }
+  #top h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .02em; }
+  #top h1 span { font-weight: 400; color: var(--grey); }
+  #top label { margin-left: auto; color: var(--grey); }
+  #top select { font: inherit; padding: 4px 8px; border: 1px solid var(--rule); background: var(--white); }
+  #file { color: var(--grey); font-size: 12px; }
+  #view { grid-area: view; position: relative; overflow: hidden; background: linear-gradient(#fbfbfa, #e6e6e2); }
+  #view canvas { display: block; width: 100%; height: 100%; }
+  #now { position: absolute; z-index: 2; left: 14px; top: 14px; min-width: 250px; padding: 10px 12px; background: rgb(255 255 255 / .9); border: 1px solid var(--rule); font-size: 13px; }
+  #now b { display: inline-block; width: 52px; font-weight: 400; color: var(--grey); }
+  #help { position: absolute; right: 14px; bottom: 10px; font-size: 12px; color: var(--grey); }
+  .tag { position: absolute; z-index: 1; transform: translate(-50%, -100%); padding: 1px 7px; font-size: 12px; white-space: nowrap; background: rgb(255 255 255 / .88); border: 1px solid var(--rule); pointer-events: none; }
+  .tag.edge.out { border-style: dashed; }
+  #side { grid-area: side; overflow: auto; background: var(--white); border-left: 1px solid var(--rule); }
+  section { padding: 14px 18px; border-bottom: 1px solid var(--rule); }
+  section h2 { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--grey); }
+  dl { display: grid; grid-template-columns: 104px 1fr; gap: 3px 10px; margin: 0; font-size: 13px; }
+  dt { color: var(--grey); }
+  dd { margin: 0; }
+  .say { font-size: 12.5px; color: var(--grey); margin: 6px 0 0; }
+  .say.warn { color: #9a3b00; }
+  #shows { display: flex; gap: 16px; margin-bottom: 8px; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 400; color: var(--grey); font-size: 11.5px; padding: 0 4px 4px; }
+  td { padding: 4px; border-top: 1px solid var(--rule); vertical-align: top; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .sw { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; }
+  .sub { color: var(--grey); font-size: 11.5px; }
+  #time { grid-area: time; display: grid; grid-template-columns: 52px 128px 1fr; align-items: center; gap: 12px; padding: 0 18px; background: var(--white); border-top: 1px solid var(--rule); }
+  #play { width: 40px; height: 40px; border: 1px solid var(--ink); background: var(--white); font-size: 15px; cursor: pointer; }
+  #clock { font-variant-numeric: tabular-nums; }
+  #track { position: relative; height: 54px; cursor: pointer; user-select: none; }
+  #runs { position: absolute; left: 0; right: 0; top: 18px; height: 16px; display: flex; }
+  #runs div { min-width: 1px; }
+  #names span { position: absolute; top: 37px; transform: translateX(-50%); font-size: 11px; color: var(--grey); white-space: nowrap; }
+  .mark { position: absolute; top: 12px; height: 28px; width: 0; border-left: 2px solid var(--ink); }
+  .mark span { position: absolute; top: -14px; left: 3px; font-size: 11px; white-space: nowrap; }
+  .mark.joint { border-left: 1px dotted var(--grey); }
+  #head { position: absolute; top: 6px; height: 40px; width: 2px; background: #c00; }
+  #fail { position: fixed; left: 20px; bottom: 20px; max-width: 70vw; padding: 10px; color: #a00; background: var(--white); border: 1px solid #a00; white-space: pre-wrap; display: none; }
+  @media (max-width: 900px) { body { grid-template: "top" 52px "view" 55vh "time" 84px "side" auto / 1fr; } #file { display: none; } }
+  @media (max-width: 600px) {
+    #top { gap: 10px; padding: 0 10px; } #top h1 span, #top label span, #help { display: none; }
+    #now { min-width: 0; left: 8px; top: 8px; font-size: 12px; padding: 6px 8px; }
+    #time { grid-template-columns: 40px 92px 1fr; gap: 8px; padding: 0 10px; } #play { width: 36px; height: 36px; }
+    section { padding: 12px 10px; } td, th { padding-left: 2px; padding-right: 2px; }
+  }
+</style>
+</head>
+<body>
+<header id="top">
+  <img src="iaac_logo.svg" alt="IAAC">
+  <h1>Digital Woodcraft <span>· Team file viewer</span></h1>
+  <label><span>Team</span> <select id="team"></select></label>
+  <span id="file"></span>
+</header>
+<main id="view">
+  <div id="now"></div>
+  <div id="help">Drag to turn · right-drag to move · wheel to zoom</div>
+</main>
+<aside id="side">
+  <section id="s-team"><h2>Team</h2></section>
+  <section id="s-ops"><h2>Operations</h2>
+    <div id="shows"><label><input type="checkbox" id="show-drawn" checked> drawn curves</label><label><input type="checkbox" id="show-paths" checked> robot paths</label></div>
+    <table id="ops"></table>
+  </section>
+  <section id="s-program"><h2>Program</h2></section>
+  <section id="s-cell"><h2>Cell</h2></section>
+</aside>
+<footer id="time">
+  <button id="play" title="Play at 20 times real speed">&#9654;</button>
+  <div id="clock"></div>
+  <div id="track"><div id="runs"></div><div id="names"></div><div id="head"></div></div>
+</footer>
+<pre id="fail"></pre>
+<script type="module" src="viewer.js"></script>
+</body>
+</html>

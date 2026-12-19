@@ -1,7 +1,8 @@
 // Save Team File (Digital Woodcraft): writes this team's robot program (JSON from PRC Serialize Commands) to
-// exchange/<team>.json. The file also carries the cell it was planned in (stock, table, jig) and the PRC build,
-// so the robot operator sees the program on the same log and jig. Only when 11 CHECK reads True.
-// The folder is found from this .gh file: <repo>/grasshopper/DW_Master.gh -> <repo>/exchange/.
+// exchange/<team>.json. The file also carries the cell it was planned in (stock, table, jig), the drawn operations
+// (every curve and saw surface on the DW layers the rows read, with its layer and colour) and the PRC build, so the
+// robot operator sees the program on the same log and jig, and the browser viewer can draw it without Rhino.
+// Only when 11 CHECK reads True. The folder is found from this .gh file: <repo>/grasshopper/DW_Master.gh -> <repo>/exchange/.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,12 +10,20 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Grasshopper.Kernel;
+using Grasshopper.Kernel.Special;
 using Grasshopper.Kernel.Types;
 using Rhino.FileIO;
 using Rhino.Geometry;
 
 public class Script_Instance : GH_ScriptInstance
 {
+  // the layers the rows read: DW::Drill*, DW::Pocket*, DW::Contour*, DW::Slot and DW::Slot::*, DW::Slot_Inclined*, DW::Saw*
+  static readonly Regex OpLayer = new Regex(@"^DW::(Drill|Pocket|Contour|Slot_Inclined|Saw)|^DW::Slot(::|$)", RegexOptions.IgnoreCase);
+  const int ViewFaces = 5000;  // triangles per object for the browser: a scanned log has far more than a screen needs
+  // the master's rows by group number, for the task lines
+  static readonly Dictionary<string, string> RowOp = new Dictionary<string, string> { { "03", "Drill" }, { "04", "Pocket" },
+    { "05", "Contour" }, { "06", "Slot" }, { "07", "Slot_Inclined" }, { "08", "Saw" }, { "09", "NC" }, { "10", "Moves" } };
+
   private void RunScript(object Team, object Json, object Save, object Valid, List<object> Stock, List<object> Table, List<object> Jig,
                          ref object Path, ref object Info)
   {
@@ -35,29 +44,103 @@ public class Script_Instance : GH_ScriptInstance
     if (!(root?["data"]?["data"] is JsonObject data)) { Info = "Not saved: the program has no optional data block."; return; }
     var prc = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "PRC.GH");
     if (prc != null) Add(data, "PRC " + prc.GetName().Version);
-    int count = AddCell(data, "Stock", Stock) + AddCell(data, "Table", Table) + AddCell(data, "Jig", Jig);
+    int cell = AddCell(data, "Stock", Stock) + AddCell(data, "Table", Table) + AddCell(data, "Jig", Jig);
+    int ops = AddOperations(data, Rhino.RhinoDoc.ActiveDoc);
+    AddTasks(data, root, this.Component.OnPingDocument(), Rhino.RhinoDoc.ActiveDoc);
     Directory.CreateDirectory(dir);
     File.WriteAllText(file, root.ToJsonString());
-    Info = "Saved " + team + ".json with the program and the cell (" + count + " objects) at " + DateTime.Now.ToString("HH:mm:ss")
-         + ".\nUpload it from exchange/ on the GitHub page: Add file > Upload files.";
+    Info = "Saved " + team + ".json with the program, the cell (" + cell + " objects) and " + ops + " drawn operations at "
+         + DateTime.Now.ToString("HH:mm:ss") + ".\nUpload it from exchange/ on the GitHub page: Add file > Upload files.";
   }
 
   static void Add(JsonObject data, string line) { data[data.Count.ToString()] = line; }
 
-  // One line per object, "cell <layer> <geometry JSON>". ToJSON writes the object alone: no file path, no user name.
-  static int AddCell(JsonObject data, string layer, List<object> items)
+  // ToJSON writes the object alone (no file path, no user name), without user data.
+  static JsonNode Geo(GeometryBase g) { return JsonNode.Parse(g.ToJSON(new SerializationOptions { WriteUserData = false })); }
+
+  // One line per object: cell {"part": ..., "geometry": Rhino object, "view": mesh for the browser}
+  static int AddCell(JsonObject data, string part, List<object> items)
   {
     int n = 0;
-    var options = new SerializationOptions();
     foreach (var item in items ?? new List<object>())
     {
       object g = item is IGH_Goo goo ? goo.ScriptVariable() : item;
       if (g is GeometryBase geo && (geo is Brep || geo is Extrusion || geo is Mesh))
       {
-        Add(data, "cell " + layer + " " + geo.ToJSON(options));
+        Add(data, "cell " + new JsonObject { ["part"] = part, ["geometry"] = Geo(geo), ["view"] = MeshView(geo) }.ToJsonString());
         n++;
       }
     }
     return n;
   }
+
+  // One line per drawn operation: op {"layer": ..., "color": [r, g, b], "geometry": ..., "view": points or mesh}.
+  // Same objects as the rows: visible curves, on DW::Saw* only surfaces (saw lines are not read). Hidden objects are not cut.
+  static int AddOperations(JsonObject data, Rhino.RhinoDoc doc)
+  {
+    if (doc == null) return 0;
+    int n = 0;
+    var all = new Rhino.DocObjects.ObjectEnumeratorSettings { HiddenObjects = false, LockedObjects = true, IncludeLights = false };
+    foreach (var obj in doc.Objects.GetObjectList(all))
+    {
+      string layer = doc.Layers[obj.Attributes.LayerIndex].FullPath;
+      if (!OpLayer.IsMatch(layer) || !obj.Visible) continue;
+      GeometryBase geo = obj.Geometry;
+      JsonObject view;
+      if (layer.StartsWith("DW::Saw", StringComparison.OrdinalIgnoreCase)) { if (!(geo is Brep || geo is Extrusion)) continue; view = MeshView(geo); }
+      else if (geo is Curve c) view = PointView(c);
+      else continue;
+      var col = obj.Attributes.DrawColor(doc);
+      Add(data, "op " + new JsonObject { ["layer"] = layer, ["color"] = new JsonArray(col.R, col.G, col.B), ["geometry"] = Geo(geo), ["view"] = view }.ToJsonString());
+      n++;
+    }
+    return n;
+  }
+
+  // One line per robot path component: task {"id": ..., "op": "Pocket", "color": [r, g, b]}. PRC gives every program task
+  // the first 8 hex digits of the id of the component that made it; the component's group number names the row.
+  static void AddTasks(JsonObject data, JsonNode root, GH_Document gh, Rhino.RhinoDoc doc)
+  {
+    if (gh == null || !(root["payload"] is JsonArray payload)) return;
+    var groups = gh.Objects.OfType<GH_Group>().ToList();
+    var ids = payload.Select(t => (string)t?["motionGroupTask"]?["data"]?["id"]).Where(s => !string.IsNullOrEmpty(s)).Distinct();
+    foreach (string id in ids)
+    {
+      var obj = gh.Objects.FirstOrDefault(o => o.InstanceGuid.ToString("N").StartsWith(id));
+      string row = obj == null ? "" : groups.Where(g => g.ObjectIDs.Contains(obj.InstanceGuid))
+        .Select(g => Regex.Match(g.NickName, "^[0-9]{2}").Value).FirstOrDefault(r => RowOp.ContainsKey(r)) ?? "";
+      string op = RowOp.TryGetValue(row, out string name) ? name : "Other";
+      int li = doc == null ? -1 : doc.Layers.FindByFullPath("DW::" + op, -1);
+      var col = li >= 0 ? doc.Layers[li].Color : System.Drawing.Color.FromArgb(125, 128, 136);
+      Add(data, "task " + new JsonObject { ["id"] = id, ["op"] = op, ["color"] = new JsonArray(col.R, col.G, col.B) }.ToJsonString());
+    }
+  }
+
+  // For the browser: flat lists, 0.1 mm. A curve as polyline points (0.2 mm off the curve at most), a solid or surface as triangles.
+  static JsonObject PointView(Curve c)
+  {
+    var pl = c.ToPolyline(0.2, 0.05, 0, 0);
+    var p = new JsonArray();
+    if (pl != null) foreach (var q in pl.ToPolyline()) { p.Add(R(q.X)); p.Add(R(q.Y)); p.Add(R(q.Z)); }
+    return new JsonObject { ["p"] = p };
+  }
+
+  static JsonObject MeshView(GeometryBase g)
+  {
+    Mesh mesh = (g as Mesh)?.DuplicateMesh();
+    if (mesh == null)
+    {
+      Brep b = g is Extrusion e ? e.ToBrep() : g as Brep;
+      mesh = new Mesh();
+      foreach (var m in (b == null ? null : Mesh.CreateFromBrep(b, MeshingParameters.FastRenderMesh)) ?? new Mesh[0]) mesh.Append(m);
+    }
+    if (mesh.Faces.Count > ViewFaces) mesh.Reduce(ViewFaces, false, 10, false);
+    mesh.Faces.ConvertQuadsToTriangles();
+    var v = new JsonArray(); var t = new JsonArray();
+    foreach (var q in mesh.Vertices) { v.Add(R(q.X)); v.Add(R(q.Y)); v.Add(R(q.Z)); }
+    foreach (var f in mesh.Faces) { t.Add(f.A); t.Add(f.B); t.Add(f.C); }
+    return new JsonObject { ["v"] = v, ["t"] = t };
+  }
+
+  static double R(double x) { return Math.Round(x, 1); }
 }

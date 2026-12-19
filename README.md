@@ -23,9 +23,13 @@ commands for the ABB IRB 6700. Every team sends its finished program through thi
 4. **Robot program.** `DW_Master.gh` turns every layer into robot paths in the order set in 10 PROGRAM ORDER, connects
    them through a safe plane above the log and checks that every target is reachable and nothing collides.
 5. **Share.** Row 12 of the master saves the program as `exchange/<team>.json`, together with the tool values, the
-   PRC build and the cell (stock, table and jig). You upload that one file on the GitHub page; no git needed.
+   PRC build, the cell (stock, table and jig) and the operations you drew. You upload that one file on the GitHub
+   page; no git needed.
 6. **Run.** The person at the robot pulls the repo and opens a team file in `DW_Robot_Operator.gh`. It compares the
-   team's tools, PRC build and cell with its own, simulates the program and runs it, live over RWS or as a RAPID file.
+   team's tools, PRC build and cell with its own, draws the team's operations over the cell, simulates the program and
+   runs it, live over RWS or as a RAPID file.
+7. **Look without Rhino.** The [viewer](#viewer-team-files-in-the-browser) shows any team file in the browser: the
+   log and jig, the drawn operations and the robot paths, with a timeline.
 
 ## Layers are the interface
 
@@ -199,8 +203,10 @@ slot.
 left out, nothing unread on the `DW::` layers, and at least one cutting path. The report counts each one.
 
 **12 Share** writes the team file only while 11 CHECK reads `True`. Besides the program it carries the tool values
-(cutter, step down, stepover, spindle TCP, cutter length, chainsaw bar, holder and kerf), the PRC build and the cell:
-the stock, table and jig objects, so the person at the robot sees what you planned on.
+(cutter, step down, stepover, spindle TCP, cutter length, chainsaw bar, holder and kerf), the PRC build, the cell (the
+stock, table and jig objects) and every curve and saw surface the rows cut, with its layer and colour, so the person
+at the robot sees what you planned on and which path belongs to which operation. Hidden objects are left out, as they
+are not cut. What each line holds: `exchange/README.md`.
 
 **Feeds and speeds.** Feed (mm/min) = rpm × flutes × chip load. At the default 20 mm/s (1,200 mm/min) a two-flute
 cutter at 18,000 rpm takes 0.03 mm per tooth, which tends to burn wood. Lower the rpm or raise the feed, start slow
@@ -219,8 +225,9 @@ each team needs a GitHub account that the repo owner adds as a collaborator.
   table and jig and the log on `DW::Stock` → open `DW_Robot_Operator.gh` → pick the team file in 01.
   - **03 TEAM FILE CHECK** lists the file's save time, the number of moves, the program time in this cell and the
     team's tool values. A line starting with `!` needs a look: a different cutter (mount that one, or the team plans
-    again), another PRC build, or a cell that differs by more than 5 mm. The team's cell is drawn in orange over yours.
-    The check follows the file: a new pull shows up without pressing anything.
+    again), another PRC build, or a cell that differs by more than 5 mm. The team's cell is drawn in orange over yours,
+    and its operations in their layer colours, each layer with its name above it. **03 SHOW INPUT** lists the
+    operations: untick one to hide it. The check follows the file: a new pull shows up without pressing anything.
   - Set 02 to the tools as mounted, check 04 against the controller, and Valid must read `True`. Scrub the simulation.
 - **Operator, at the robot:**
   1. Measure both TCPs with the spike method and put them into 02 (see [IAAC tools](#iaac-tools--placeholders-until-measured)).
@@ -240,12 +247,34 @@ each team needs a GitHub account that the repo owner adds as a collaborator.
 
 **Why this helps.** One person can stay at the robot while the teams keep working on their laptops, and the operator
 runs whichever program is ready. The teams can also share their operations: every program sits in `exchange/` as a
-plain file, so anybody can open another team's program in the operator file and simulate it.
+plain file, so anybody can open another team's program in the operator file and simulate it, or look at it in the
+viewer.
 
 The idea (teams push their programs to GitHub, the person at the robot pulls them) comes from a workshop by Pit
 Siebenaler (IAAC). This repo does it with plain files in git and contains no code from that workshop.
 
+![The operator file on the example cell: the team's cell in orange over the real one, its operations in their layer colours, each with its name](docs/img/operator_team_cell.png)
+
 ![Operator canvas](docs/img/canvas_operator.png)
+
+## Viewer: team files in the browser
+
+`viewer/` draws a team file without Rhino: the log, table and jig the team planned with, the operations it drew in
+their layer colours, and the robot paths per operation, with a timeline and a stand-in of the tool moving along them.
+Tick operations on and off in the list on the right; drag to turn the view, right-drag to move it, wheel to zoom.
+
+- **Online:** the link in the About box, top right on the repo's GitHub page, opens the viewer on the example. Pick
+  another team in the list at the top: it shows every file in `exchange/`, a minute or two after the upload.
+- **On your laptop:** in the repo folder run `python -m http.server 8000`, then open
+  http://localhost:8000/viewer/?team=example. Opening `index.html` straight from the folder does not work: browsers
+  load its modules only from a server.
+
+It reads only the team file, so it shows what was uploaded, not the robot: no reach, no collisions, and the time is a
+lower bound (linear moves at their programmed speed, no acceleration, no joint moves). The simulation in PRC, at the
+operator laptop, is the one that counts. Files saved before 0.12 show their robot paths only. Built with three.js
+(MIT licence, `viewer/vendor/`).
+
+![Viewer](docs/img/viewer.png)
 
 ## DW_Design.gh – a proposal
 
@@ -388,14 +417,15 @@ stays past the far side.*
 | Path | What it is |
 |---|---|
 | `grasshopper/DW_Master.gh` | The script each team uses: one row per operation, program order, simulation, check, save |
-| `grasshopper/DW_Robot_Operator.gh` | For the one person at the robot: loads a team file, checks tools and cell, runs it live over RWS or writes it as a RAPID file |
+| `grasshopper/DW_Robot_Operator.gh` | For the one person at the robot: loads a team file, checks tools and cell, shows the team's operations, runs it live over RWS or writes it as a RAPID file |
 | `grasshopper/DW_Design.gh` | Optional design script (a proposal): point cloud → curves → drill lines, slot and saw surfaces on the `DW::` layers |
 | `rhino/DW_Template.3dm` | Start file for a team: the `DW::` layers, the robot table and the jig (placeholders) |
 | `rhino/DW_Example.3dm` | Example log with one feature per layer |
 | `rhino/DW_Example_Design.3dm` | Example for the design script, with a **synthetic** test cloud on `DW::Scan` |
 | `nc/example_pocket.nc` | Example 3-axis G-code (a pocket in the example log) |
 | `scripts/nc_reader.cs`, `scripts/save_team_file.cs`, `scripts/team_cell.cs` | Source of the three C# components (NC import, team file save, team file check) |
-| `exchange/` | Team programs as JSON, one file per team |
+| `exchange/` | Team programs as JSON, one file per team; what a file holds: `exchange/README.md` |
+| `viewer/` | Team file viewer for the browser (three.js) |
 | `jig/` | LJ1 log jig (designed, not built yet): Rhino model, DXFs for the CNC, ArUco markers, guide in `jig/README.md` |
 | `docs/img/` | Pictures of the canvases, the example files and the simulation |
 | `CHANGELOG.md` | What changed in each version |

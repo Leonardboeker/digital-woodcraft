@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.12 – 19 December 2026
+
+**Team file (`exchange/`)**
+- 12 SHARE also writes the operations the team drew: one line per curve and saw surface the rows cut, with its layer,
+  its colour, the Rhino object and a light copy for the browser. Hidden objects are left out, as they are not cut.
+- Task lines tie each program task to the row that made it (drill, pocket, contour, slot, inclined slot, saw, NC,
+  moves), so a viewer can colour the robot paths by operation.
+- Cell lines carry a light mesh for the browser too. What each line holds: `exchange/README.md`.
+
+**Operator (`grasshopper/DW_Robot_Operator.gh`)**
+- 03 TEAM FILE CHECK draws the team's operations in their layer colours, each layer with its name above it, and lists
+  them. 03 SHOW INPUT: untick an operation to hide it.
+- Reads team files of 0.11 (older cell lines, no operations) and older.
+
+**Viewer (`viewer/`, new)**
+- A team file in the browser, without Rhino: log, table and jig, the drawn operations, the robot paths per operation,
+  a timeline with a playhead and a tool stand-in. Online through GitHub Pages or on a local server.
+
+**Tested**
+- A round trip through GitHub: master from a fresh download → team file → upload → fresh clone → operator: the check
+  matched the cell, both cores read `True`, and the test file was removed again.
+
 ## 0.11 – 18 December 2026
 
 Includes the fixes of 16 December (0.10), which were not published on their own.
