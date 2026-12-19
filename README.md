@@ -100,13 +100,14 @@ You need Rhino 8 with Grasshopper and PRC 1.817 (Robots in Architecture) with a 
    `True`. The script finds that folder from the .gh file, so keep `DW_Master.gh` in `grasshopper/`.
 8. Upload it: on the repo's GitHub page open `exchange/`, then **Add file → Upload files**, drop your team file and
    press Commit changes. Uploading needs write access: the repo owner adds each team's GitHub account as a collaborator.
+   Then press **Check upload** in 12 SHARE: it says whether GitHub has exactly the file you saved.
 
 ## The master script
 
 One row per operation, read from left to right. Blue groups are inputs, grey groups are the steps. The inputs sit in
-one column on the left, and every group has a heading and a short note on what it does. The master has two C#
-components (the NC reader and the team file save) and the operator one (the team file check), source in `scripts/`;
-everything else is native Grasshopper and PRC.
+one column on the left, and every group has a heading and a short note on what it does. The master has three C#
+components (the NC reader, the team file save and the upload check) and the operator two (the pull and the team file
+check), source in `scripts/`; everything else is native Grasshopper and PRC.
 
 ![Master script canvas](docs/img/canvas_master.png)
 
@@ -220,14 +221,21 @@ the team name in lower case; every run of characters other than a–z, 0–9, `-
 either end is dropped ("Team A" becomes `team_a.json`). Anyone can download the repo, but uploading needs write access:
 each team needs a GitHub account that the repo owner adds as a collaborator.
 
-- **Teams:** download or pull → work in `DW_Master.gh` → Save in row 12 → upload the team file (Quick start, step 8).
-- **Operator, in Grasshopper:** pull the repo (or download it again) → open the cell's Rhino file, with the real
-  table and jig and the log on `DW::Stock` → open `DW_Robot_Operator.gh` → pick the team file in 01.
+- **Teams:** download the repo → work in `DW_Master.gh` → Save in row 12 → upload the team file → Check upload in
+  row 12 (Quick start, step 8).
+- **Operator, in Grasshopper:** download the repo once → open the cell's Rhino file, with the real table and jig and
+  the log on `DW::Stock` → open `DW_Robot_Operator.gh` → type the team's name in 01, as the team typed it in the
+  master, and press **Pull from GitHub**.
+  - Pull fetches `exchange/<team>.json` from the newest version of the repo on GitHub into your `exchange/` folder.
+    It needs no git, no GitHub Desktop and no login, as the repo is public. If the copy already there differs, it is
+    first copied to `exchange/_kept/`, so nothing is lost. A full path in the Team panel opens a team file from
+    elsewhere, e.g. a USB stick. With a git clone, GitHub Desktop then lists the pulled file as changed; it is the
+    version from GitHub, so discard that change before you pull the repo.
   - **03 TEAM FILE CHECK** lists the file's save time, the number of moves, the program time in this cell and the
     team's tool values. A line starting with `!` needs a look: a different cutter (mount that one, or the team plans
     again), another PRC build, or a cell that differs by more than 5 mm. The team's cell is drawn in orange over yours,
     and its operations in their layer colours, each layer with its name above it. **03 SHOW INPUT** lists the
-    operations: untick one to hide it. The check follows the file: a new pull shows up without pressing anything.
+    operations: untick one to hide it. The check follows the file: after a new Pull it updates by itself.
   - Set 02 to the tools as mounted, check 04 against the controller, and Valid must read `True`. Scrub the simulation.
 - **Operator, at the robot:**
   1. Measure both TCPs with the spike method and put them into 02 (see [IAAC tools](#iaac-tools--placeholders-until-measured)).
@@ -423,7 +431,7 @@ stays past the far side.*
 | `rhino/DW_Example.3dm` | Example log with one feature per layer |
 | `rhino/DW_Example_Design.3dm` | Example for the design script, with a **synthetic** test cloud on `DW::Scan` |
 | `nc/example_pocket.nc` | Example 3-axis G-code (a pocket in the example log) |
-| `scripts/nc_reader.cs`, `scripts/save_team_file.cs`, `scripts/team_cell.cs` | Source of the three C# components (NC import, team file save, team file check) |
+| `scripts/nc_reader.cs`, `scripts/save_team_file.cs`, `scripts/pull_team_file.cs`, `scripts/team_cell.cs` | Source of the C# components (NC import, team file save, pull and upload check, team file check) |
 | `exchange/` | Team programs as JSON, one file per team; what a file holds: `exchange/README.md` |
 | `viewer/` | Team file viewer for the browser (three.js) |
 | `jig/` | LJ1 log jig (designed, not built yet): Rhino model, DXFs for the CNC, ArUco markers, guide in `jig/README.md` |

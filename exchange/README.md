@@ -5,9 +5,12 @@ Save. The script writes `exchange/<team>.json`, and only while 11 CHECK reads `T
 the tool values, the PRC build, the cell (stock, table and jig) the team planned on and the operations it drew.
 
 - Upload only your own team file: on the repo's GitHub page open this folder, then **Add file → Upload files**.
-  Nobody edits these files by hand.
-- The robot operator pulls the repo and opens the file in `grasshopper/DW_Robot_Operator.gh`. Its row 03 compares the
-  file with the tools and the cell at the robot and draws the team's operations over the cell.
+  Then press **Check upload** in 12 SHARE: it says whether GitHub has exactly the file you saved. Nobody edits these
+  files by hand.
+- The robot operator types the team's name in row 01 of `grasshopper/DW_Robot_Operator.gh` and presses **Pull from
+  GitHub**: it fetches the file into this folder. A different copy that was here is first copied to `_kept/` (git
+  leaves that folder out). Its row 03 compares the file with the tools and the cell at the robot and draws the team's
+  operations over the cell.
 - Anybody can look at a team file in the browser, without Rhino: `viewer/` (see the main README).
 - `example.json` is the full example program (all rows of the master script on `rhino/DW_Example.3dm`, with
   `nc/example_pocket.nc` picked in row 09).

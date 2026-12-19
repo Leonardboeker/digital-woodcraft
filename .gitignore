@@ -7,3 +7,6 @@
 Thumbs.db
 desktop.ini
 .DS_Store
+# Pull in Grasshopper: older copies of team files, and a download in progress
+exchange/_kept/
+exchange/*.part

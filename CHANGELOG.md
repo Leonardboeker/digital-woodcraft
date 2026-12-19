@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.13 – 19 December 2026
+
+**Pull in Grasshopper, without git or GitHub Desktop**
+- Operator, row 01: type a team's name, as the team typed it in the master ("Team A" finds `team_a.json`), and press
+  **Pull from GitHub**. The new C# component (`scripts/pull_team_file.cs`) fetches `exchange/<team>.json` from the
+  newest version on GitHub into your `exchange/` folder. A copy there that differs is first copied to
+  `exchange/_kept/`. No login: the repo is public. A full path in the Team panel opens a team file from elsewhere.
+- Master, row 12: **Check upload** compares the file on GitHub with the one you saved: there, different (upload it
+  again) or not there yet. It never writes into `exchange/`.
+
+**Operator canvas**
+- Tidied: the input groups of a row stack in the left column (03 SHOW INPUT under 03 CELL INPUT), the rows line up and
+  the wires between rows are faint. The obstacle meshes in 03 CELL no longer stick out of their group.
+
+**Tested**
+- Pull against this repo on GitHub: a team file that is there, one that is not, and a local copy that differs (kept in
+  `_kept/`, then replaced). Check upload: the same file, another file, no file. The program, the paths and the RAPID
+  code of both scripts are the same as in 0.12.
+
 ## 0.12 – 19 December 2026
 
 **Team file (`exchange/`)**

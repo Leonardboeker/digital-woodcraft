@@ -50,7 +50,7 @@ public class Script_Instance : GH_ScriptInstance
     Directory.CreateDirectory(dir);
     File.WriteAllText(file, root.ToJsonString());
     Info = "Saved " + team + ".json with the program, the cell (" + cell + " objects) and " + ops + " drawn operations at "
-         + DateTime.Now.ToString("HH:mm:ss") + ".\nUpload it from exchange/ on the GitHub page: Add file > Upload files.";
+         + DateTime.Now.ToString("HH:mm:ss") + ".\nUpload it from exchange/ on the GitHub page (Add file > Upload files), then press Check upload.";
   }
 
   static void Add(JsonObject data, string line) { data[data.Count.ToString()] = line; }
