@@ -1,5 +1,72 @@
 # Changelog
 
+## 0.14 – 19 December 2026
+
+**One tool set for master and operator: `tools/tool_set.json`**
+- The cutter, the spindle and the chainsaw are defined once, in `tools/tool_set.json`: tool numbers, TCPs, cutter
+  diameter, flute length, stickout, nut radius and end, bar, cutting length and kerf, all feeds and speeds, and a mesh
+  of each tool. A new C# component (`scripts/tool_set.cs`) reads the file in the master (row 01) and in the operator
+  (row 02); `tools/README.md` explains every field and who changes the file. A missing or impossible value turns the
+  component red, and nothing is planned with it.
+- **Pull tool set**, in both scripts, fetches the newest file from GitHub; a different local copy goes to
+  `tools/_kept/` first.
+- Master: the sliders for the cutter diameter, the cutter end and the approach, plunge and feed speeds (rows 01 and 07),
+  the chainsaw bar, kerf, saw feed and retract (row 08), and the spindle TCP, cutter length and holder (row 10) are
+  gone: the rows take these values from the tool set. Row 01 keeps the strategy: step down, stepover, a new Feed slider
+  (30 to 100 % of the tool set's feed and plunge), safe height and approach distance. The pendant's first stop names
+  the spindle's rpm.
+- The team file carries the tool set (name, checksum, status, one line per tool), the strategy, and what the team's
+  cuts need from the cutter. What each line holds: `exchange/README.md`.
+
+**Master, 11 DEPTH CHECK: no cut deeper than the cutter reaches**
+- PRC checks the robot, not the tools. Every cut's depth plus 10 mm must stay within the cutter's stickout, or the
+  collet nut hits the wood. Pockets, contours and slots, inclined slots included, also stay within the flute length
+  − 2 mm, and inclined slots leave room for the nut on their tilted side. A cut too deep turns red, and 11 CHECK reads
+  `False`.
+
+**Operator: measured TCPs, tool meshes and the tool check**
+- Row 02: each tool has three panels for its measured TCP offset, X, Y and Z in mm, in place of the TCP sliders. A
+  decimal comma counts as a point (Grasshopper alone reads "287,35" as 289.13, without a warning), and anything that
+  is not one number in mm turns the Tool Set red and stops the tools. Each tool has a Mesh input, drawn instead of the
+  stand-in shape; the cutter now stands on the TCP, so it follows a measured X and Y. **Save tool set** writes the
+  TCPs and meshes into `tools/tool_set.json` with the status `measured`, ready to upload for the teams.
+- Row 03, **Tool check** (`scripts/tool_check.cs`): compares the team file's tools with the cell's tool set and names
+  the cutter to mount. Another cutter diameter or end, too little stickout or flute for the team's cuts, other tool
+  numbers, a shorter bar or cutting length, or a TCP more than 20 mm off is BLOCKED: Run (row 05) and the RAPID file
+  (row 06) stay off, and row 06 shows no program. Smaller TCP differences, another kerf, placeholder values and team
+  files saved before 0.14 get a `!` line to look at.
+- 03 TEAM FILE CHECK leaves the tools to the tool check; it says so when the RAPID program is empty.
+
+**Viewer**
+- Reads the tool lines of a 0.14 team file (cutter, TCPs, bar, kerf and the tool numbers) as well as the older ones.
+
+**README**
+- New section Tool set; the quick start, the row notes and the operator's steps follow the tool set and the tool check.
+- The heading names the current version again (it still said 0.11), and the viewer idea is credited to the same
+  workshop as the pull idea.
+
+**Tested**
+- Master, 29 cases: the strategy (step down at most the cutter radius, stepover, the Feed share for plunge, feed and
+  approach), peck drilling, the saw moves, depth sublayers, contours, unread objects, the four saw checks, a
+  collision, hidden objects, the NC cases, and the depth check: a hole too deep for the stickout, a pocket too deep for
+  the flutes, an inclined slot too deep only when tilted, and a short stickout turning every deep cut red. The
+  example's RAPID code is the same as in 0.13 apart from the pendant's first message, which now names the rpm.
+- Operator, 29 cases: the example passes the tool check with the placeholder noted; another cutter diameter, a cutter
+  shorter than the cuts need, swapped tool numbers and a TCP 25 mm off are blocked, and Run, the RAPID file and row 06
+  then stay empty; another tool set with the same values is only a note. The TCP panels with a decimal comma, with
+  text that is not a number, and empty; a set mesh; Save tool set (the typed TCP goes into the file as measured, the
+  old file into `tools/_kept/`, and the example, planned with the placeholder values, still runs); a tool set changed
+  on disk; Pull by team name; team files from 0.11 and older.
+- Share, 8 cases, with the upload check. The viewer reads the old and the new tool lines (9 cases in Node) and was
+  looked at in the browser.
+- The design script's push into the master: 5 drill holes, 1 slot and 6 saw cuts, the master valid.
+- No local paths, names or private words in any file.
+
+**Known, as in 0.13**
+- A slot's tool frames follow the direction its line was drawn in. Drawn the other way round, the spindle turns half a
+  turn, and in the example cell the inclined slot after it is then out of reach. Flip the slot's line (Rhino: `Flip`)
+  and 11 CHECK reads `True` again. The design script draws its slot either way round.
+
 ## 0.13 – 19 December 2026
 
 **Pull in Grasshopper, without git or GitHub Desktop**

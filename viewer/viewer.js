@@ -11,8 +11,8 @@ const SRC = /^[\w-]+\/[\w.-]+$/.test(Q.get('src') || '') ? Q.get('src') : null; 
 const PAGES = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] + '/' + location.pathname.split('/')[1] : null;
 const REPO = SRC || PAGES;
 const BASE = SRC ? `https://raw.githubusercontent.com/${SRC}/main/exchange/` : '../exchange/';
-// shortcut: the master's tool numbers (1 spindle, 2 chainsaw); a team that renumbers its tools gets no tool model
-const TOOL_KIND = { 1: 'spindle', 2: 'chainsaw' };
+// tool numbers: 1 spindle, 2 chainsaw up to v0.13; since v0.14 the team file names them (readTeamFile, kinds)
+let TOOL_KIND = { 1: 'spindle', 2: 'chainsaw' };
 const TRAVEL = 100;   // mm/s and faster counts as travel (the master's approach speed)
 const ORDER = ['Drill', 'Pocket', 'Contour', 'Slot', 'Slot_Inclined', 'Saw', 'NC', 'Moves'];
 const GREY = [125, 128, 136];
@@ -36,8 +36,11 @@ async function getJSON(url) {
 function readTeamFile(prc) {
   const lines = Object.values((prc.data && prc.data.data) || {}).map(String);
   const json = s => { try { return JSON.parse(s); } catch { return null; } };
-  const text = lines.filter(l => !/^(cell|op|task|PRC) /.test(l)).join('\n');
-  const val = rx => { const m = text.match(rx); return m ? parseFloat(m[1]) : NaN; };
+  // the team text without CR: a master opened from disk writes CRLF inside it
+  const text = lines.filter(l => !/^(cell|op|task|PRC) /.test(l)).join('\n').replace(/\r/g, '');
+  const val = (...rxs) => { for (const rx of rxs) { const m = text.match(rx); if (m) return parseFloat(m[1]); } return NaN; };
+  const kinds = {};
+  for (const [, kind, no] of text.matchAll(/^(spindle|chainsaw) tool (\d+),/gm)) kinds[no] = kind;
   return {
     text, name: (text.match(/^team (.+)$/m) || [])[1] || TEAM,
     prc: (lines.find(l => l.startsWith('PRC ')) || '').slice(4),
@@ -45,8 +48,14 @@ function readTeamFile(prc) {
     oldCells: lines.filter(l => /^cell \w/.test(l)).length,
     ops: lines.filter(l => l.startsWith('op ')).map(l => json(l.slice(3))).filter(o => o && o.view),
     tasks: new Map(lines.filter(l => l.startsWith('task ')).map(l => json(l.slice(5))).filter(Boolean).map(o => [o.id, o])),
-    tool: { cutter: val(/\bcutter ([\d.]+) mm/), tcp: val(/spindle TCP ([\d.]+) mm/), length: val(/cutter length ([\d.]+) mm/),
-            bar: val(/chainsaw bar ([\d.]+) mm/), holder: val(/holder ([\d.]+) mm/), kerf: val(/kerf ([\d.]+) mm/) },
+    // the tools: since v0.14 the tool set's lines (tools/README.md), up to v0.13 the master's own; TCP Z = spindle length, holder
+    tool: { cutter: val(/^cutter (?:diameter )?([\d.]+) mm/m),
+            tcp: val(/^spindle tool \d+, TCP X [-\d.]+ Y [-\d.]+ Z ([-\d.]+) mm/m, /spindle TCP ([\d.]+) mm/),
+            length: val(/^cutter diameter .*?\bstickout ([\d.]+) mm/m, /cutter length ([\d.]+) mm/),
+            bar: val(/^chainsaw tool .*?\bbar ([\d.]+) mm/m, /chainsaw bar ([\d.]+) mm/),
+            holder: val(/^chainsaw tool \d+, TCP X [-\d.]+ Y [-\d.]+ Z ([-\d.]+) mm/m, /holder ([\d.]+) mm/),
+            kerf: val(/kerf ([\d.]+) mm/) },
+    kinds,
   };
 }
 
@@ -190,6 +199,7 @@ async function teamList() {
 async function main() {
   const prc = await getJSON(BASE + TEAM + '.json');
   const file = readTeamFile(prc);
+  if (Object.keys(file.kinds).length) TOOL_KIND = file.kinds;
   const tasks = parseProgram(prc);
 
   // operations: one row per kind, from the drawn objects and the program tasks the master tied to its rows

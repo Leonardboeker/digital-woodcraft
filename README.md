@@ -1,7 +1,7 @@
 # Digital Woodcraft – robot scripts
 
 Grasshopper scripts for the IAAC seminar **MAA01 2026/27 · Digital Woodcraft – Adaptive Fabrication for Irregular
-Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.11, see [CHANGELOG.md](CHANGELOG.md).
+Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.14, see [CHANGELOG.md](CHANGELOG.md).
 
 You draw your cuts on the wood in Rhino, one layer per kind of cut. The master script turns them into PRC robot
 commands for the ABB IRB 6700. Every team sends its finished program through this repo to the one person at the robot.
@@ -20,14 +20,16 @@ commands for the ABB IRB 6700. Every team sends its finished program through thi
 3. **Geometry on the DW layers.** The interface between all parts: a line on `DW::Drill` is a hole, a closed curve on
    `DW::Pocket` is a pocket, a flat surface on `DW::Saw` is a chainsaw cut, and so on. Draw them by hand, or push them
    from any Grasshopper script.
-4. **Robot program.** `DW_Master.gh` turns every layer into robot paths in the order set in 10 PROGRAM ORDER, connects
-   them through a safe plane above the log and checks that every target is reachable and nothing collides.
-5. **Share.** Row 12 of the master saves the program as `exchange/<team>.json`, together with the tool values, the
-   PRC build, the cell (stock, table and jig) and the operations you drew. You upload that one file on the GitHub
-   page; no git needed.
-6. **Run.** The person at the robot pulls the repo and opens a team file in `DW_Robot_Operator.gh`. It compares the
-   team's tools, PRC build and cell with its own, draws the team's operations over the cell, simulates the program and
-   runs it, live over RWS or as a RAPID file.
+4. **Robot program.** `DW_Master.gh` turns every layer into robot paths, with the course's tools from
+   `tools/tool_set.json` ([Tool set](#tool-set-one-file-for-all-tools)), in the order set in 10 PROGRAM ORDER, connects
+   them through a safe plane above the log and checks that every target is reachable, nothing collides and no cut is
+   deeper than the cutter reaches.
+5. **Share.** Row 12 of the master saves the program as `exchange/<team>.json`, together with the tool set it planned
+   with, the PRC build, the cell (stock, table and jig) and the operations you drew. You upload that one file on the
+   GitHub page; no git needed.
+6. **Run.** The person at the robot pulls the team file in `DW_Robot_Operator.gh`. Its tool check keeps the robot off
+   when the team's tools do not fit the cell's tool set. It compares the PRC build and the cell with its own, draws the
+   team's operations over the cell, simulates the program and runs it, live over RWS or as a RAPID file.
 7. **Look without Rhino.** The [viewer](#viewer-team-files-in-the-browser) shows any team file in the browser: the
    log and jig, the drawn operations and the robot paths, with a timeline.
 
@@ -91,11 +93,13 @@ You need Rhino 8 with Grasshopper and PRC 1.817 (Robots in Architecture) with a 
    `grasshopper/DW_Master.gh`.
 3. Put your log on `DW::Stock` and draw your features on the `DW::` layers (table above). Every row picks up its own
    layer. `rhino/DW_Example.3dm` shows one feature per layer.
-4. Set the cutter and the speeds in **01 SETTINGS**.
+4. Row 01 reads the course's tools from `tools/tool_set.json`: the cutter, the spindle, the chainsaw, their feeds and
+   speeds (see [Tool set](#tool-set-one-file-for-all-tools)). Press **Pull tool set** there when the course announces
+   new tool values. Set how the rows cut in **01 STRATEGY**: step down, stepover, feed.
 5. Change the order of the rows in **10 PROGRAM ORDER** if you need another one.
-6. **11 CHECK** must read `True`: every target reachable, no collision, no saw cut that cannot run, no curve left out,
-   nothing unread and at least one cutting path. The report under it says which one failed. Scrub the Simulation
-   slider in 10 ROBOT INPUT.
+6. **11 CHECK** must read `True`: every target reachable, no collision, no saw cut that cannot run, no cut deeper than
+   the cutter reaches, no curve left out, nothing unread and at least one cutting path. The report under it says which
+   one failed. Scrub the Simulation slider in 10 ROBOT INPUT.
 7. In **12 SHARE** type your team name and press Save. This writes `exchange/<team>.json`, and only while 11 CHECK reads
    `True`. The script finds that folder from the .gh file, so keep `DW_Master.gh` in `grasshopper/`.
 8. Upload it: on the repo's GitHub page open `exchange/`, then **Add file → Upload files**, drop your team file and
@@ -105,9 +109,9 @@ You need Rhino 8 with Grasshopper and PRC 1.817 (Robots in Architecture) with a 
 ## The master script
 
 One row per operation, read from left to right. Blue groups are inputs, grey groups are the steps. The inputs sit in
-one column on the left, and every group has a heading and a short note on what it does. The master has three C#
-components (the NC reader, the team file save and the upload check) and the operator two (the pull and the team file
-check), source in `scripts/`; everything else is native Grasshopper and PRC.
+one column on the left, and every group has a heading and a short note on what it does. The master has four C#
+components (the tool set, the NC reader, the team file save and the upload check) and the operator four (the pull, the
+tool set, the tool check and the team file check), source in `scripts/`; everything else is native Grasshopper and PRC.
 
 ![Master script canvas](docs/img/canvas_master.png)
 
@@ -116,11 +120,12 @@ check), source in `scripts/`; everything else is native Grasshopper and PRC.
 **Conventions**
 - Millimetres. All speeds are **mm/s**, because PRC works in mm/s (mm/min ÷ 60).
 - Every target plane lies on the wood with **Z pointing out of the material**.
-- Tool numbers: **1 = spindle, 2 = chainsaw** (RAPID `tool_1`, `tool_2`). The number is also the PRC tool name.
-- The program: home → stop ("start the spindle") → joint move to a start pose above the first path → the spindle
-  paths in the order of 10 PROGRAM ORDER → home → stop ("spindle off, mount the chainsaw, start it") → joint move to
-  the chainsaw start pose → the saw cuts → home → message "program done". A part with no paths is left out with its
-  stop, so a program without saw cuts has no tool change.
+- Tool numbers come from the tool set: **1 = spindle, 2 = chainsaw** (RAPID `tool_1`, `tool_2`). The number is also
+  the PRC tool name.
+- The program: home → stop ("Spindle: set 18000 rpm and start it", the rpm from the tool set) → joint move to a start
+  pose above the first path → the spindle paths in the order of 10 PROGRAM ORDER → home → stop ("spindle off, mount the
+  chainsaw, start it") → joint move to the chainsaw start pose → the saw cuts → home → message "program done". A part
+  with no paths is left out with its stop, so a program without saw cuts has no tool change.
 - Every path enters and leaves through the safe plane (next section).
 
 ## Safe moves between cuts
@@ -128,7 +133,7 @@ check), source in `scripts/`; everything else is native Grasshopper and PRC.
 All moves between two cuts are made in one place, so nobody has to think about them per row.
 
 - **The safe plane (row 02)** lies flat above the stock: the top of all stock objects plus "Safe height above stock"
-  from 01 SETTINGS (50 mm by default). The viewport draws it as a blue-grey frame (RGB 90,130,170) over the stock.
+  from 01 STRATEGY (50 mm by default). The viewport draws it as a blue-grey frame (RGB 90,130,170) over the stock.
 - **Each operation row (03–09)** only makes its own cut: fast to the approach point, plunge, feed, back out along
   the tool axis.
 - **10 SAFE MOVES** puts every path, one by one, through PRC's Safe Plane component: down from the safe plane at
@@ -147,8 +152,11 @@ All moves between two cuts are made in one place, so nobody has to think about t
 
 ## Notes per row
 
-**01 Settings – cutter.** The step down is at most the cutter radius and the stepover at most half the cutter
-diameter: the sliders stop there, and a larger step down is cut back to the radius.
+**01 Tool set and strategy.** The cutter, its feeds and both TCPs come from the tool set
+([Tool set](#tool-set-one-file-for-all-tools)); nothing about the tools is typed in the master. The sliders in
+01 STRATEGY set how the rows cut with that cutter: a step down larger than the cutter radius is cut back to the radius,
+the stepover is a share of the cutter diameter (at most half), and Feed lowers the cutter's feed and plunge together
+(30 to 100 %). 01 DERIVED shows the values used.
 
 **03 Drill – direction and pecks.** The higher end of each line is taken as the entry, so it does not matter which way
 you drew it. A level line has no higher end: tilt it a little. The drill goes down one step down per peck and comes
@@ -160,7 +168,7 @@ left: flip the curve (Rhino `Flip`) to change sides. "On the line" runs the cutt
 
 **07 Inclined slot – cutter offset correction.** Tilting a ball-end cutter about its tip moves the cut off the drawn
 line. Row 07 tilts the tool about the ball centre, one cutter radius above the tip, so the cut stays on the line.
-For a flat end mill set "Cutter end" to "Flat end": it then tilts about the tip.
+For a flat end mill the tool set says `"end": "flat"`: row 07 then tilts about the tip.
 
 ![Row 07](docs/img/row07_cutter_offset.png)
 
@@ -200,18 +208,51 @@ slots 7 and 8 are free for rows of your own; the chainsaw has slot 1 for row 08 
 move the wires between the slots. A new row of your own: copy a row, change it, and plug its last output into a free
 slot.
 
-**11 Check** reads `True` only when all of these hold: every target reachable, no collision, no saw cut red, no curve
-left out, nothing unread on the `DW::` layers, and at least one cutting path. The report counts each one.
+**11 Check** reads `True` only when all of these hold: every target reachable, no collision, no saw cut red, no cut
+too deep (11 DEPTH CHECK), no curve left out, nothing unread on the `DW::` layers, and at least one cutting path. The
+report counts each one.
 
-**12 Share** writes the team file only while 11 CHECK reads `True`. Besides the program it carries the tool values
-(cutter, step down, stepover, spindle TCP, cutter length, chainsaw bar, holder and kerf), the PRC build, the cell (the
-stock, table and jig objects) and every curve and saw surface the rows cut, with its layer and colour, so the person
-at the robot sees what you planned on and which path belongs to which operation. Hidden objects are left out, as they
-are not cut. What each line holds: `exchange/README.md`.
+**11 Depth check.** PRC checks the robot's links, not the tools, so the master checks every cut against the cutter in
+the tool set. Every cut: its depth plus 10 mm at most the stickout, or the collet nut hits the wood; a drill hole is as
+deep as its line is long. Pockets, contours and slots, inclined ones included: at most the flute length − 2 mm.
+Inclined slots also leave room for the nut, which comes nut radius × tan(tilt) closer to the wood on the tilted side.
+A cut that is too deep turns red. The panel under the check says what the cuts need, for example
+`cuts need stickout 90 mm, flute 22 mm`: the team file carries this line to the robot operator's Tool check.
 
-**Feeds and speeds.** Feed (mm/min) = rpm × flutes × chip load. At the default 20 mm/s (1,200 mm/min) a two-flute
-cutter at 18,000 rpm takes 0.03 mm per tooth, which tends to burn wood. Lower the rpm or raise the feed, start slow
-and look at the chips: dust or burn marks mean the chips are too thin.
+**12 Share** writes the team file only while 11 CHECK reads `True`. Besides the program it carries the tool set the
+team planned with (its name, checksum and values), the strategy (step down, stepover, feed), what the cuts need from
+the cutter, the PRC build, the cell (the stock, table and jig objects) and every curve and saw surface the rows cut,
+with its layer and colour, so the person at the robot sees what you planned on and which path belongs to which
+operation. Hidden objects are left out, as they are not cut. What each line holds: `exchange/README.md`.
+
+**Feeds and speeds.** Feed (mm/min) = rpm × flutes × chip load. The tool set's 20 mm/s (1,200 mm/min) with a
+two-flute cutter at 18,000 rpm is 0.03 mm per tooth, which tends to burn wood. Lower the rpm or raise the feed in the
+tool set (`tools/README.md`), start slow and look at the chips: dust or burn marks mean the chips are too thin. Teams
+can only lower the feed, with Feed in 01 STRATEGY.
+
+## Tool set: one file for all tools
+
+A team that plans with a 20 mm cutter while the robot holds a 10 mm one cuts the wrong part, and a TCP typed a few
+centimetres wrong puts the tool into the wood. So the tools are defined once, in `tools/tool_set.json`, and both
+scripts read that file: the cutter (diameter, flute length, stickout, nut radius, end), the spindle (tool number, TCP,
+rpm), the chainsaw (tool number, TCP, bar, cutting length, kerf), all feeds and speeds, and a mesh of each tool if
+there is one. Nobody types a tool value into a script.
+
+- **Master, 01 TOOL SET:** reads the file and shows what it read in the panel beside it. **Pull tool set** fetches the
+  newest file from GitHub; a different copy that was there is first kept in `tools/_kept/`. The rows plan with these
+  values, and 11 DEPTH CHECK checks every cut against the cutter.
+- **Team file:** Save in row 12 writes the tool set into it, with what the cuts need from the cutter.
+- **Operator, 02 TOOL SET:** reads the same file. The measured TCPs go into three panels per tool, a mesh into each
+  tool's Mesh input. **Save tool set** writes them into the file (status `measured`); upload it to GitHub, and the
+  teams pull it.
+- **Operator, 03 TOOL CHECK:** compares the team file's tools with the cell's, and names the cutter to mount. A line
+  starting with **BLOCKED** keeps Run (row 05) and the RAPID file (row 06) off: another cutter diameter or cutter end,
+  too little stickout or flute for the team's cuts, other tool numbers, a shorter chainsaw bar or cutting length, or a
+  TCP more than 20 mm off. Mount the cutter the team planned with, or let the team plan again with the cell's tool set.
+  A line starting with `!` needs a look but does not block: a TCP 0.5 to 20 mm off (the simulation in this cell uses
+  the cell's TCP, so Valid decides), another kerf, a longer bar, placeholder values, or a team file saved before 0.14.
+
+What each field means, who changes the file and how: `tools/README.md`.
 
 ## Many laptops, one robot
 
@@ -231,19 +272,25 @@ each team needs a GitHub account that the repo owner adds as a collaborator.
     first copied to `exchange/_kept/`, so nothing is lost. A full path in the Team panel opens a team file from
     elsewhere, e.g. a USB stick. With a git clone, GitHub Desktop then lists the pulled file as changed; it is the
     version from GitHub, so discard that change before you pull the repo.
-  - **03 TEAM FILE CHECK** lists the file's save time, the number of moves, the program time in this cell and the
-    team's tool values. A line starting with `!` needs a look: a different cutter (mount that one, or the team plans
-    again), another PRC build, or a cell that differs by more than 5 mm. The team's cell is drawn in orange over yours,
+  - **03 TOOL CHECK** compares the team's tools with the cell's tool set (row 02) and names the cutter to mount; a
+    line starting with BLOCKED keeps the robot off (see [Tool set](#tool-set-one-file-for-all-tools)).
+    **03 TEAM FILE CHECK** lists the file's save time, the number of moves, the program time in this cell and the
+    team's strategy. A line starting with `!` needs a look: another PRC build, or a cell that differs by more than
+    5 mm. The team's cell is drawn in orange over yours,
     and its operations in their layer colours, each layer with its name above it. **03 SHOW INPUT** lists the
     operations: untick one to hide it. The check follows the file: after a new Pull it updates by itself.
-  - Set 02 to the tools as mounted, check 04 against the controller, and Valid must read `True`. Scrub the simulation.
+  - Mount the cutter the tool check names, check 04 against the controller, and Valid must read `True`. Scrub the
+    simulation.
 - **Operator, at the robot:**
-  1. Measure both TCPs with the spike method and put them into 02 (see [IAAC tools](#iaac-tools--placeholders-until-measured)).
+  1. Measure both TCPs with the spike method and type them into the TCP panels in 02 (see [IAAC
+     tools](#iaac-tools--placeholders-until-measured)). Press Save tool set and upload `tools/tool_set.json`
+     (`tools/README.md`).
   2. Check that the log sits on the jig as drawn, the straps are tight and nothing lies in the path of the chainsaw.
   3. Start at a low override (25 % or less) with the hand on the enabling device. Watch the first approach above
      the wood before you raise the speed.
-  4. The program stops with a message on the pendant: start the spindle and press Start. At the tool change it stops
-     again: spindle off, mount the chainsaw, start it, press Start. At the end it asks you to switch the tool off.
+  4. The program stops with a message on the pendant: set the spindle to the rpm it names, start it and press Start.
+     At the tool change it stops again: spindle off, mount the chainsaw, start it, press Start. At the end it asks you
+     to switch the tool off.
   5. **05 live over RWS:** Run = True, and back to False after the run. Never save the file with Run on. The robot's
      IP, user and password go into the core's settings (double-click the core); never save the file with the password.
   6. **06 RAPID file**, for a cell without RWS: double-click the core in 06, set Save File = True and pick a folder.
@@ -280,7 +327,8 @@ Tick operations on and off in the list on the right; drag to turn the view, righ
 It reads only the team file, so it shows what was uploaded, not the robot: no reach, no collisions, and the time is a
 lower bound (linear moves at their programmed speed, no acceleration, no joint moves). The simulation in PRC, at the
 operator laptop, is the one that counts. Files saved before 0.12 show their robot paths only. Built with three.js
-(MIT licence, `viewer/vendor/`).
+(MIT licence, `viewer/vendor/`). The idea of looking at a team's file in the browser also comes from Pit Siebenaler's
+workshop; the viewer contains no code from it.
 
 ![Viewer](docs/img/viewer.png)
 
@@ -397,23 +445,31 @@ How it ties into the scripts:
 
 ## IAAC tools – placeholders until measured
 
-The values come from the IAAC robot and tool list. All tool sizes in the script are **placeholders**.
+The values come from the IAAC robot and tool list. All tool sizes in `tools/tool_set.json` are **placeholders** until
+the tools are measured at the cell.
 
 - **Robot:** ABB IRB 6700-150/3.20 with OmniCore controller (RobotWare 7, RWS 2 over HTTPS). The script puts the
   robot base at the world origin, without a linear track.
 - **Tool 1, spindle:** IAAC Small Spindle, Suhner UAL 23-RF, 1.8 kW, 2,500–23,500 rpm, collets 3–12 mm (so the
-  cutter diameter slider runs from 3 to 12 mm). TCP placeholder: 300 mm along the flange axis.
+  tool set accepts cutters from 3 to 12 mm). TCP placeholder: 300 mm along the flange axis; cutter placeholder: ball
+  nose 10 mm, 40 mm flutes, 100 mm stickout.
 - **Tool 2, chainsaw:** an electric chainsaw on a custom metal holder, probably a Makita with a 450 mm bar (to be
   checked on its type plate). In the script the bar sticks out sideways, along tool X; the TCP is the lower edge of the
   bar nose. Placeholders: bar 450 mm (cutting length bar − 35 mm), holder (flange to bar edge) 350 mm, kerf 7 mm,
   which gives `tframe [[450,0,350],[0.7071,-0.7071,0,0]]`. The holder must be long enough to keep the wrist above the
   log in a deep cut: with 250 mm the wrist hit the log in the example. Measure the kerf on a test cut.
-- **Tool shapes:** both tools are simple stand-in solids. The real meshes of the spindle and the chainsaw with their
-  holders would make the pictures right, and more operations can be built on them.
+- **Tool shapes:** both tools are simple stand-in solids until a real mesh is set. In the operator file, 02 SPINDLE
+  INPUT and 02 CHAINSAW INPUT each have a Mesh input: model the tool with its holder as one mesh on a flange at the
+  world origin (Z out of the flange, in mm), right-click the input > Set one Mesh, then Internalise data. **Save tool
+  set** writes the meshes into `tools/tool_set.json`, so every copy of the repo gets them with the next Pull. Keep the
+  meshes in a Rhino file as well.
 - **Before cutting**, measure both TCPs with the spike method (4 poses with a long and a short spike, tool length from
-  the holder face) and put them into 02 of the operator file and 01/10 of the master. PRC writes its tools with that
-  TCP but with a load of 0.001 kg: **04 CONTROLLER TOOLS** copies only the load of the controller's calibrated tools
-  (`tool_1.tload := tSpindle.tload;`), once their names are known.
+  the holder face) and type them into the TCP X, Y and Z panels in 02 of the operator file (a decimal comma is fine;
+  anything that is not a number in mm turns the Tool Set component red and stops the tools). Then press **Save tool
+  set** and upload `tools/tool_set.json`: the teams pull it in row 01 of the master, and 03 TOOL CHECK flags a team that
+  planned with other values. PRC writes its tools with that TCP but with a load of 0.001 kg: **04 CONTROLLER TOOLS**
+  copies only the load of the controller's calibrated tools (`tool_1.tload := tSpindle.tload;`), once their names are
+  known.
 
 ![Chainsaw in its cut](docs/img/sim_chainsaw.png)
 
@@ -431,7 +487,8 @@ stays past the far side.*
 | `rhino/DW_Example.3dm` | Example log with one feature per layer |
 | `rhino/DW_Example_Design.3dm` | Example for the design script, with a **synthetic** test cloud on `DW::Scan` |
 | `nc/example_pocket.nc` | Example 3-axis G-code (a pocket in the example log) |
-| `scripts/nc_reader.cs`, `scripts/save_team_file.cs`, `scripts/pull_team_file.cs`, `scripts/team_cell.cs` | Source of the C# components (NC import, team file save, pull and upload check, team file check) |
+| `tools/tool_set.json` | The course's tools: cutter, spindle, chainsaw, feeds and speeds, TCPs and meshes; read by both scripts (`tools/README.md`) |
+| `scripts/tool_set.cs`, `scripts/tool_check.cs`, `scripts/nc_reader.cs`, `scripts/save_team_file.cs`, `scripts/pull_team_file.cs`, `scripts/team_cell.cs` | Source of the C# components (tool set, tool check, NC import, team file save, pull and upload check, team file check) |
 | `exchange/` | Team programs as JSON, one file per team; what a file holds: `exchange/README.md` |
 | `viewer/` | Team file viewer for the browser (three.js) |
 | `jig/` | LJ1 log jig (designed, not built yet): Rhino model, DXFs for the CNC, ArUco markers, guide in `jig/README.md` |
@@ -442,8 +499,9 @@ stays past the far side.*
 
 - No tool changer: the tool change is manual (the program stops with a message on the pendant).
 - No linear track and no turntable: the robot base sits at the world origin. Set up your cell before cutting.
-- Tool shapes and TCPs are placeholders. PRC's collision check covers the robot's links, not the tools; the chainsaw's
-  sweep is checked against the table and the jig in row 08, the cutter is not checked.
+- Tool shapes and TCPs are placeholders until the tools are measured and saved in the tool set. PRC's collision check
+  covers the robot's links, not the tools: the chainsaw's sweep is checked against the table and the jig in row 08, and
+  every cut's depth against the cutter in 11 DEPTH CHECK, but the spindle body is not checked against the wood.
 - Scanning and registration happen outside these scripts: `jig/README.md` describes the markers and the fit, and the
   registered cloud goes onto `DW::Scan`. The jig is designed, not built or tested.
 - NC import is 3-axis only.

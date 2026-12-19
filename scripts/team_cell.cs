@@ -1,8 +1,9 @@
 // Team Cell (Digital Woodcraft operator): shows what a team file carries besides its program and checks it
-// against this cell: when the file was saved, how many moves it has, the team's tool values and PRC build,
+// against this cell: when the file was saved, how many moves it has, the team's strategy and PRC build,
 // the stock, table and jig the team planned with (drawn over the cell from Rhino for a check by eye), and the
 // operations the team drew, in their layer colours and with their layer names. Show picks which operations to draw.
 // Read File updates by itself when the file changes, e.g. after a pull, and this component with it.
+// The team's tools are compared by the Tool Check next to it (scripts/tool_check.cs), whose Ok gates the run.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -17,16 +18,12 @@ using Rhino.Geometry;
 public class Script_Instance : GH_ScriptInstance
 {
   const double CellTol = 5.0;  // mm between bounding-box corners before a part of the cell counts as different
-  const double ToolTol = 0.5;  // mm
   const double LabelLift = 90; // mm between the rows of operation names above the highest drawn object
   static readonly string[] Parts = { "Stock", "Table", "Jig" };
   static readonly Regex OpType = new Regex(@"^DW::(Slot_Inclined|Drill|Pocket|Contour|Saw|Slot)", RegexOptions.IgnoreCase);
-  static readonly string[][] ToolKeys = {
-    new[] { "cutter", @"\bcutter ([-0-9.]+) mm" }, new[] { "spindle TCP", @"spindle TCP ([-0-9.]+) mm" },
-    new[] { "cutter length", @"cutter length ([-0-9.]+) mm" }, new[] { "chainsaw bar", @"chainsaw bar ([-0-9.]+) mm" },
-    new[] { "holder", @"holder ([-0-9.]+) mm" } };
+  static readonly Regex ToolLine = new Regex(@"^(tools|cutter|spindle|chainsaw|cuts need) ");  // shown by the Tool Check
 
-  private void RunScript(object File, List<object> Data, List<object> Rapid, object Time, object Tools,
+  private void RunScript(object File, List<object> Data, List<object> Rapid, object Time,
                          List<object> Stock, List<object> Table, List<object> Jig, List<object> Show,
                          ref object TeamCell, ref object Ops, ref object Colours, ref object Labels, ref object LabelAt, ref object Info)
   {
@@ -37,13 +34,17 @@ public class Script_Instance : GH_ScriptInstance
     // the moves the controller runs: one Move instruction per line of the RAPID program
     int moves = Regex.Matches(string.Join("\n", (Rapid ?? new List<object>()).Select(Text)), @"^\s*Move(L|J|C|AbsJ)\b", RegexOptions.Multiline).Count;
     double time = Num(Text(Time));
-    info.Add("Moves: " + moves + " in the RAPID program" + (double.IsNaN(time) ? "." : ", " + (int)(time / 60) + " min " + (int)(time % 60) + " s in this cell's simulation."));
+    string sim = double.IsNaN(time) ? "." : ", " + (int)(time / 60) + " min " + (int)(time % 60) + " s in this cell's simulation.";
+    info.Add(moves > 0 ? "Moves: " + moves + " in the RAPID program" + sim
+                       : "Moves: none in the RAPID program, while the tool check (row 03) blocks it or the file holds no program" + sim);
 
     var lines = (Data ?? new List<object>()).Select(Text).Where(s => s.Length > 0).ToList();
     var cellLines = lines.Where(s => s.StartsWith("cell ")).ToList();
     var opLines = lines.Where(s => s.StartsWith("op ")).ToList();
     string prcLine = lines.FirstOrDefault(s => s.StartsWith("PRC "));
-    string teamText = string.Join("\n", lines.Where(s => !Regex.IsMatch(s, "^(cell|op|task|PRC) ")));
+    // the team's own lines (name, strategy, valid, time), one item since v0.11, without the tool lines
+    string teamText = string.Join("\n", lines.Where(s => !Regex.IsMatch(s, "^(cell|op|task|PRC) "))
+      .SelectMany(s => s.Split('\n')).Select(s => s.Trim()).Where(s => s.Length > 0 && !ToolLine.IsMatch(s)));
     if (teamText.Length > 0) info.Add(teamText);
 
     var prc = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "PRC.GH");
@@ -51,15 +52,6 @@ public class Script_Instance : GH_ScriptInstance
     if (prcLine == null) info.Add("PRC build of the team: not in the file (saved before v0.11). Here: " + here + ".");
     else if (prcLine.Substring(4).Trim() != here) info.Add("! PRC build differs: team " + prcLine.Substring(4).Trim() + ", here " + here + ". Check the simulation closely.");
 
-    string toolsHere = Text(Tools);
-    foreach (var k in ToolKeys)
-    {
-      double team = Find(teamText, k[1]), mine = Find(toolsHere, k[1]);
-      if (double.IsNaN(team) || double.IsNaN(mine) || Math.Abs(team - mine) <= ToolTol) continue;
-      info.Add("! " + k[0] + ": " + Fmt(team) + " mm in the team file, " + Fmt(mine) + " mm here. " + (k[0] == "cutter"
-        ? "The paths are offset for the team's cutter: mount that one or let the team plan again."
-        : "This cell's value counts for the simulation (Valid)."));
-    }
 
     // cell lines: cell {"part": "Stock", "geometry": ...} since v0.12, cell Stock {geometry} in v0.11
     var teamGeo = Parts.ToDictionary(p => p, p => new List<GeometryBase>());
@@ -141,7 +133,6 @@ public class Script_Instance : GH_ScriptInstance
   static GeometryBase FromJson(string s) { try { return s == null ? null : Rhino.Runtime.CommonObject.FromJSON(s) as GeometryBase; } catch { return null; } }
   static string Text(object o) { return o is IGH_Goo g ? Convert.ToString(g.ScriptVariable()) ?? "" : Convert.ToString(o) ?? ""; }
   static double Num(string s) { return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) ? v : double.NaN; }
-  static double Find(string text, string rx) { var m = Regex.Match(text ?? "", rx); return m.Success ? Num(m.Groups[1].Value) : double.NaN; }
   static string Fmt(double v) { return v.ToString("0.#", CultureInfo.InvariantCulture); }
 
   static BoundingBox Box(IEnumerable<object> items)

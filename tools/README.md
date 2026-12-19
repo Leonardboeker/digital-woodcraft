@@ -1,0 +1,95 @@
+# Tool set
+
+`tool_set.json` is the one place where the course's tools are defined: the cutter in the spindle, the spindle itself
+and the chainsaw, with their tool numbers, TCPs (where the tool tip sits, seen from the robot's flange), meshes, feeds
+and speeds. Both scripts read this same file:
+
+- the master (`DW_Master.gh`, row 01, group 01 TOOL SET) plans every path with it;
+- the robot operator (`DW_Robot_Operator.gh`, row 02, group 02 TOOL SET) simulates and runs the program with it.
+
+So a team plans with the tools the robot really has, and nobody types a cutter or a TCP into a script by hand. Teams
+change nothing here: they press **Pull tool set** in row 01 of the master before they plan.
+
+## What happens with it
+
+1. The master reads the file and shows what it read in the panel next to the Tool Set component: name, status,
+   cutter, speeds and both TCPs. If a value is missing or out of range, the component turns red, its message names
+   the value, and nothing is planned with it.
+2. When a team saves its team file (row 12), the master copies the tool set into it as four lines (see
+   [Checksum and the team file](#checksum-and-the-team-file)), together with the stickout and flute length the team's
+   cuts need (11 DEPTH CHECK).
+3. The robot operator pulls the team file. The **Tool check** (operator, row 03) compares those lines with the tool
+   set at the cell. If they do not fit, for example another cutter diameter or a cut deeper than the mounted cutter
+   reaches, it writes a line starting with **BLOCKED** and keeps the robot off: no live run (row 05), no RAPID file
+   (row 06). Lines starting with `!` need a look but do not block.
+
+## Who changes it, and how
+
+Only the person responsible for the cell (faculty or the robot operator) changes the tool set.
+
+**Measured TCPs and meshes, in the operator script:**
+
+1. At the cell, measure both TCPs (spike method, see the main README, IAAC tools) and type them into row 02 of the
+   operator script: three panels per tool, X, Y and Z in mm. A decimal comma is fine. To use typed values, fill all
+   three panels of that tool; empty panels mean the file's values. A mesh of each tool can be set there too:
+   right-click the Mesh input > Set one Mesh, then Internalise data. An empty mesh input means the file's mesh.
+2. Press **Save tool set** in row 02. It writes the typed TCPs and the meshes into `tools/tool_set.json` and sets the
+   status to `measured`. The previous file is kept in `tools/_kept/`, so nothing is lost.
+3. Upload the file on the GitHub page: open `tools/`, Add file > Upload files, drop `tool_set.json`, Commit changes.
+4. Tell the teams: every team presses **Pull tool set** in row 01 of the master, plans again and saves its team file
+   again. A team file saved with the old tool set is blocked at the robot where the difference matters.
+
+**Cutter, chainsaw, tool numbers and speeds, in this file:** they are not typed in any script. Change them here with a
+text editor and keep the format: the field names as below, numbers with a decimal point. Then press **F5** in
+Grasshopper: a script does not notice by itself that a file changed on disk. Upload the file as in step 3. Do not
+press Pull before uploading: Pull replaces the file with GitHub's (yours would wait in `tools/_kept/`).
+
+## Fields
+
+Lengths in mm, speeds in mm/s (PRC works in mm/s: mm/min ÷ 60).
+
+| Field | Meaning |
+|---|---|
+| `format` | always `1`: the layout of this file |
+| `name`, `status` | name of the set; `placeholder` until measured at the cell, then `measured` |
+| `note` | free text for people; no script reads it |
+| `approach_speed` | moves through the air near the wood: to the approach point, out of a drill hole, the saw lead-in |
+| `spindle.tool_no` | the tool number the spindle paths use (RAPID `tool_1` for 1); spindle and chainsaw need different numbers |
+| `spindle.tcp` | `[x, y, z]` from the flange centre to the cutter tip, in the flange frame |
+| `spindle.rpm` | spindle speed; the pendant asks for it before the spindle rows |
+| `cutter.label` | what to mount, in words; the operator's Tool check names it |
+| `cutter.diameter` | cutting diameter; offsets, stepover and slot width come from it |
+| `cutter.flute_length` | cutting length of the flutes, at most the stickout: pocket, contour and slot depth at most this minus 2 mm |
+| `cutter.stickout` | from the tip to the collet nut: every cut's depth plus 10 mm at most this |
+| `cutter.nut_radius` | radius of the nut or spindle nose above the cutter: the room it needs beside an inclined slot |
+| `cutter.end` | `flat` or `ball`; inclined slots are corrected for it |
+| `cutter.feed`, `cutter.plunge` | feed and plunge speed; teams can lower both in the master (Feed, 30 to 100 %) |
+| `chainsaw.tool_no` | the tool number the saw paths use (RAPID `tool_2` for 2) |
+| `chainsaw.tcp` | `[x, y, z]` from the flange centre to the lower edge of the bar nose, in the flange frame |
+| `chainsaw.bar_length` | the bar, from its nose back toward the robot; the master checks its sweep against table and jig |
+| `chainsaw.cutting_length` | how deep the bar cuts from its nose, at most the bar length: a cut must reach the near side of the log within it |
+| `chainsaw.kerf` | width of the cut; the paths keep half of it on the waste side |
+| `chainsaw.feed`, `chainsaw.retract` | saw feed and the speed back up |
+| `spindle.mesh`, `chainsaw.mesh` | the tool as a Rhino mesh (written by Save tool set), or `null` for the stand-in shapes |
+
+## Checksum and the team file
+
+The master writes the tool set into every team file, for example:
+
+    tools IAAC 2027-02 #0eec6960 (placeholder)
+    cutter diameter 10 mm, flute 40 mm, stickout 100 mm, nut radius 40 mm, ball end, feed 20 mm/s, plunge 5 mm/s (Ball nose cutter 10 mm, 2 flutes)
+    spindle tool 1, TCP X 0 Y 0 Z 300 mm, 18000 rpm
+    chainsaw tool 2, TCP X 450 Y 0 Z 350 mm, bar 450 mm, cutting length 415 mm, kerf 7 mm, feed 6 mm/s, retract 15 mm/s
+
+`#0eec6960` is the checksum of this file: the first 8 hex digits of SHA-256 over its text with LF line ends, without
+a byte order mark and without white space at either end. So a git clone (which may turn line ends into CRLF) and a
+downloaded zip give the same value, and any edit changes it. The Tool check compares the values line by line; a
+different checksum alone is only a note ("The team planned with tool set #…"), because the values are what matters.
+
+## Meshes
+
+A mesh is modelled in mm on a flange at the world origin, Z out of the flange, and set in the operator's row 02. Save
+tool set reduces it to 20,000 faces and stores it in this file. Meshes are for the eye only: PRC's collision check
+covers the robot's links, not the tools. That is why the master checks every cut's depth against the cutter
+(11 DEPTH CHECK) and the chainsaw's sweep on its own (08 SAW CHECK). Without a mesh the scripts draw stand-in shapes
+from the sizes above.

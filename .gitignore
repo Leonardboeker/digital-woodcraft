@@ -10,3 +10,6 @@ desktop.ini
 # Pull in Grasshopper: older copies of team files, and a download in progress
 exchange/_kept/
 exchange/*.part
+# The tool set: older copies (Pull and Save tool set), and a file being written
+tools/_kept/
+tools/*.part

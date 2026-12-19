@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "name": "IAAC 2027-02",
+  "status": "placeholder",
+  "note": "Placeholder values until the tools are measured at the cell. The robot operator saves this file from DW_Robot_Operator.gh (row 02, Save tool set) and uploads it; every master pulls it. See tools/README.md.",
+  "approach_speed": 100,
+  "spindle": {
+    "tool_no": 1,
+    "tcp": [0, 0, 300],
+    "rpm": 18000,
+    "mesh": null
+  },
+  "cutter": {
+    "label": "Ball nose cutter 10 mm, 2 flutes",
+    "diameter": 10,
+    "flute_length": 40,
+    "stickout": 100,
+    "nut_radius": 40,
+    "end": "ball",
+    "feed": 20,
+    "plunge": 5
+  },
+  "chainsaw": {
+    "tool_no": 2,
+    "tcp": [450, 0, 350],
+    "bar_length": 450,
+    "cutting_length": 415,
+    "kerf": 7,
+    "feed": 6,
+    "retract": 15,
+    "mesh": null
+  }
+}
