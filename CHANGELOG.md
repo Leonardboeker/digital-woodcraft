@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.14.1 – 19 December 2026
+
+**Fixed**
+- The direction a slot was drawn in no longer matters. Rows 06 and 07 mill every slot line away from the robot or to its
+  left (new groups 06 SLOT DIRECTION and 07 SLOT DIRECTION), so a line drawn the other way round no longer turns the
+  spindle half a turn, and the inclined slot after it stays within reach. The material removed is the same.
+- An inclined slot still leans to the side its drawing direction and its tilt give: a turned line gets the negative
+  tilt. A positive tilt points the cutter down and to the left of the drawing direction, seen from above.
+
+**Tested**
+- Master, 30 cases. The new case draws both example slots the other way round and negates the tilt: the tool frames and
+  the RAPID code are the same as before.
+- The example's RAPID code is the same as in 0.14.
+- Design script to master ten times in a row, one push each: all valid. All ten pushes happened to draw the slot
+  towards +Y, so each push was checked again with its slot turned round: all valid too.
+
 ## 0.14 – 19 December 2026
 
 **One tool set for master and operator: `tools/tool_set.json`**
@@ -61,11 +77,6 @@
   looked at in the browser.
 - The design script's push into the master: 5 drill holes, 1 slot and 6 saw cuts, the master valid.
 - No local paths, names or private words in any file.
-
-**Known, as in 0.13**
-- A slot's tool frames follow the direction its line was drawn in. Drawn the other way round, the spindle turns half a
-  turn, and in the example cell the inclined slot after it is then out of reach. Flip the slot's line (Rhino: `Flip`)
-  and 11 CHECK reads `True` again. The design script draws its slot either way round.
 
 ## 0.13 – 19 December 2026
 

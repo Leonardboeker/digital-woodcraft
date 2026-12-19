@@ -166,6 +166,12 @@ back above the hole after every peck, to clear the chips.
 drawn. On an open curve "Outside" is the right-hand side of the drawing direction, seen from above, and "Inside" the
 left: flip the curve (Rhino `Flip`) to change sides. "On the line" runs the cutter centre on the curve.
 
+**06 and 07 Slots – drawing direction.** For the robot it does not matter which way you drew a slot: rows 06 and 07 mill
+every line away from the robot or to its left, so a line drawn the other way round no longer turns the spindle half a
+turn. An inclined slot reads its drawing direction only for the side it leans to: a positive tilt points the cutter
+down and to the left of the drawing direction, seen from above. Flip the line (Rhino `Flip`) or change the sign of the
+tilt to lean the other way.
+
 **07 Inclined slot – cutter offset correction.** Tilting a ball-end cutter about its tip moves the cut off the drawn
 line. Row 07 tilts the tool about the ball centre, one cutter radius above the tip, so the cut stays on the line.
 For a flat end mill the tool set says `"end": "flat"`: row 07 then tilts about the tip.
