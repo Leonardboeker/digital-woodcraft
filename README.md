@@ -1,10 +1,11 @@
 # Digital Woodcraft – robot scripts
 
 Grasshopper scripts for the IAAC seminar **MAA01 2026/27 · Digital Woodcraft – Adaptive Fabrication for Irregular
-Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.16.2, see [CHANGELOG.md](CHANGELOG.md).
+Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.16.3, see [CHANGELOG.md](CHANGELOG.md).
 
 You draw your cuts on the wood in Rhino, one layer per kind of cut. The master script turns them into PRC robot
 commands for the ABB IRB 6700. Every team sends its finished program through this repo to the one person at the robot.
+Words such as TCP, RAPID or kerf are explained at the end, in [Words used here](#words-used-here).
 
 ![From the log on the jig to the robot, in six steps](docs/img/overview.png)
 
@@ -70,6 +71,15 @@ Every operation has one colour, the same in three places: its Rhino layer, its i
 path in the viewport. Keep the colours when you add layers of your own: a new operation gets a new colour in all three
 places.
 
+**Where things are.** The template and the example are drawn in robot coordinates: the robot base at the world origin,
+the log along Y on the table, its far side toward +X. The master plans every robot move in these coordinates, so the
+log and the features go where the template's table and jig are.
+
+![The example cell from above: the robot base at the world origin, the log along Y on the table, its near side toward the robot and its far side toward +X](docs/img/cell_top_view.png)
+
+*The example cell from above (`rhino/DW_Example.3dm`), with the robot at the drill holes. The dashed outline is a jig
+cradle under the log.*
+
 **Depth from a sublayer.** Rows 04 to 07 cut every curve as deep as their depth slider, unless the curve sits on a
 sublayer named `depth` and a number in millimetres: a curve on `DW::Pocket::depth 15` is cut 15 mm deep, one on
 `DW::Slot::depth 7.5` 7.5 mm. Write a space, a decimal point if needed and no unit. Each depth gets its own sublayer,
@@ -90,7 +100,8 @@ so one file can hold pockets of several depths.
 
 ## Quick start for teams
 
-You need Rhino 8 with Grasshopper and PRC 1.817 (Robots in Architecture) with a licence. Git is not needed.
+You need Rhino 8 with Grasshopper and PRC 1.817 (Robots in Architecture) with a licence. Git is not needed. For the
+upload in step 8 each team needs a GitHub account that the repo owner has added as a collaborator.
 
 1. Get the repo: on its GitHub page, **Code → Download ZIP**, and unpack it (or clone it with GitHub Desktop).
 2. Open `rhino/DW_Template.3dm` and save it under your team name (File → Save As). It holds the `DW::` layers and the
@@ -108,9 +119,9 @@ You need Rhino 8 with Grasshopper and PRC 1.817 (Robots in Architecture) with a 
    cut deeper than the cutter reaches, no curve left out, nothing unread, at least one cutting path, and the wrist and
    tool tests of 11 TOOL CLEARANCE ([What 11 CHECK tests](#what-11-check-tests)). Scrub the Simulation slider in
    10 ROBOT INPUT.
-7. In **12 SHARE** type your team name and press **Save team file**. This writes `exchange/<team>.json`, and only
-   while Valid in 11 STATUS reads `True`. The script finds that folder from the .gh file, so keep `DW_Master.gh` in
-   `grasshopper/`.
+7. In **12 SHARE** type your team name and press **Save team file**. This writes `exchange/<team>.json` ("Team A"
+   becomes `team_a.json`), and only while Valid in 11 STATUS reads `True`. The script finds that folder from the .gh
+   file, so keep `DW_Master.gh` in `grasshopper/`.
 8. Upload it: on the repo's GitHub page open `exchange/`, then **Add file → Upload files**, drop your team file and
    press Commit changes. Uploading needs write access: the repo owner adds each team's GitHub account as a collaborator.
    Then press **Check upload** in 12 SHARE: it says whether GitHub has exactly the file you saved.
@@ -408,7 +419,8 @@ One person sits at the robot, and everyone else keeps working on their own lapto
 `exchange/<team>.json`, so nobody overwrites anybody else, as long as every team picks its own name. The file name is
 the team name in lower case; every run of characters other than a–z, 0–9, `-` and `_` becomes one `_`, and `_` at
 either end is dropped ("Team A" becomes `team_a.json`). Anyone can download the repo, but uploading needs write access:
-each team needs a GitHub account that the repo owner adds as a collaborator.
+each team needs a GitHub account that the repo owner adds as a collaborator. The repo is public, so anyone can read
+the team files: keep names and anything private out of team names and layer names.
 
 - **Teams:** download the repo → work in `DW_Master.gh` → Save in row 12 → upload the team file → Check upload in
   row 12 (Quick start, step 8).
@@ -734,6 +746,37 @@ stays past the far side.*
   beyond 180°) for the spindle's cable and hoses? And is 25 % the right highest override for a first live run?
 - The robot table's hole pattern for the jig pins, and how the jig frame gets into the master (a work object or a
   frame input).
+
+## Words used here
+
+| Word | Meaning here |
+|---|---|
+| PRC | The Grasshopper plug-in that simulates the robot and writes its program (version 1.817 here). |
+| RAPID | ABB's robot language. Row 06 of the operator file writes the program as a RAPID file for the controller. |
+| RWS | Robot Web Services, ABB's network link. Row 05 of the operator file runs the program live over it. |
+| TCP | Tool centre point: the point and direction at the tool's tip that the robot moves along the paths. Each tool has its own, measured on the controller. |
+| Work object | A frame on the controller that the program's targets refer to. |
+| A1 to A6 | The robot's six axes, counted from the base. A4, A5 and A6 form the wrist. |
+| Singularity | A pose where two axes line up, such as A4 and A6 when A5 is straight. Small moves then need very fast axis turns. |
+| Winding | How far A4 or A6 turns from where it started in one tool block. The tool's cable and hoses wind up with it. |
+| Override | The speed scale on the controller's pendant, in percent of the programmed speed. |
+| FINE, z1 | ABB zones: with FINE the robot stops exactly on the target, with z1 it may round the corner within 1 mm. |
+| Tool set | `tools/tool_set.json`: sizes, feeds, speeds, TCPs and loads of all course tools, in one file. |
+| Team file | `exchange/<team>.json`: one team's program, with everything the operator needs to check it. |
+| Stand-in shape | A simple solid (cylinder, box) that stands for a tool in the checks until the real tool is measured. |
+| Valid | The master's result in 11 STATUS: `True` only without a STOP. Only then can a team file be saved. |
+| OK, !, STOP, BLOCKED | Status words: fine; look at it; the program stops here; the operator file keeps the robot off. |
+| Collet, collet nut | The clamp that holds the cutter in the spindle, and the nut that tightens it. The nut is wider than the cutter. |
+| Stickout | How far the cutter sticks out of the collet. |
+| Flute length | The cutting part of the cutter. Above it the shank does not cut. |
+| Step down, stepover | How deep each pass goes, and how far the next pass moves sideways. |
+| Chip load | How much each cutting edge takes per turn: feed ÷ (rpm × flutes). |
+| Kerf | The width of wood a saw chain removes. |
+| G-code, NC file | A CAM program for a CNC machine: G0 is a rapid move, G1 a straight cut, G2 and G3 are arcs. Row 09 reads 3-axis files. |
+| Jig | The frame that holds the log in a known place for the scan and the robot. |
+| Point cloud, registration | The scan as points. Registering moves them into the jig's frame. |
+| ArUco marker | A printed square code that scan software finds, to locate the jig. |
+| Block | A Rhino block instance. In `DW_Design.gh` each log is one. |
 
 ---
 

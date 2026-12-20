@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.16.3 – 20 December 2026
+
+**README for readers new to the course** (no change to the scripts)
+- A table at the end, Words used here, explains the words the README uses without saying what they are: PRC, RAPID,
+  RWS, TCP, work object, the axes A1 to A6, singularity, winding, override, FINE and z1, tool set, team file,
+  stand-in shape, Valid and the status words, collet and collet nut, stickout, flute length, step down and
+  stepover, chip load, kerf, G-code, jig, point cloud and registration, ArUco marker and block. The intro links to it.
+- Quick start says before step 1 that the upload needs a GitHub account the repo owner has added, and step 7 how the
+  team name becomes the file name ("Team A" becomes `team_a.json`).
+- Many laptops, one robot: the repo is public, so anyone can read the team files.
+- Layers are the interface: a picture of the example cell from above (`docs/img/cell_top_view.png`) and a short
+  paragraph show where things are: the robot base at the world origin, the log along Y, its far side toward +X.
+
 ## 0.16.2 – 20 December 2026
 
 **Master and operator: fixes after review**
