@@ -1,0 +1,16 @@
+Check of the CNC-STEP Raptor X-SL files against nesting.json (_build/check_cnc.py)
+
+sheet01_P1_fixing_holes.nc                ok       1.5 min  {'zmin': -22.0, 'gouge_area_mm2': 0.0, 'holes': 24}
+sheet01_P2_holes_pockets_profiles.nc      ok      56.5 min  {'zmin': -22.0, 'screw_clearance': 17.13, 'gouge_area_mm2': 0.0, 'holes': 21, 'pocket_left_mm2': 0.0, 'inside_band_left_mm2': 0.0, 'cut_outs_cleared': 15, 'tabs': 56, 'parts_cut_free': 10}
+sheet02_P1_fixing_holes.nc                ok       1.6 min  {'zmin': -22.0, 'gouge_area_mm2': 0.0, 'holes': 25}
+sheet02_P2_holes_pockets_profiles.nc      ok      54.6 min  {'zmin': -22.0, 'screw_clearance': 17.38, 'gouge_area_mm2': 0.0, 'holes': 29, 'pocket_left_mm2': 0.0, 'inside_band_left_mm2': 0.0, 'cut_outs_cleared': 6, 'tabs': 54, 'parts_cut_free': 11}
+sheet03_P1_fixing_holes.nc                ok       1.7 min  {'zmin': -22.0, 'gouge_area_mm2': 0.0, 'holes': 27}
+sheet03_P2_holes_pockets_profiles.nc      ok      66.9 min  {'zmin': -22.0, 'screw_clearance': 16.16, 'gouge_area_mm2': 0.0, 'holes': 47, 'pocket_left_mm2': 0.0, 'inside_band_left_mm2': 0.0, 'cut_outs_cleared': 7, 'tabs': 48, 'parts_cut_free': 10}
+sheet04_P1_fixing_holes.nc                ok       1.8 min  {'zmin': -22.0, 'gouge_area_mm2': 0.0, 'holes': 25}
+sheet04_P2_holes_pockets_profiles.nc      ok      70.9 min  {'zmin': -22.0, 'screw_clearance': 16.96, 'gouge_area_mm2': 0.0, 'holes': 34, 'pocket_left_mm2': 0.0, 'inside_band_left_mm2': 0.0, 'cut_outs_cleared': 14, 'tabs': 72, 'parts_cut_free': 12}
+sheet05_P1_fixing_holes.nc                ok       1.6 min  {'zmin': -22.0, 'gouge_area_mm2': 0.0, 'holes': 25}
+sheet05_P2_holes_pockets_profiles.nc      ok      51.0 min  {'zmin': -22.0, 'screw_clearance': 17.21, 'gouge_area_mm2': 0.0, 'holes': 47, 'inside_band_left_mm2': 0.0, 'cut_outs_cleared': 16, 'tabs': 114, 'parts_cut_free': 24}
+sheet06_P1_fixing_holes.nc                ok       1.6 min  {'zmin': -22.0, 'gouge_area_mm2': 0.0, 'holes': 24}
+sheet06_P2_holes_pockets_profiles.nc      ok      83.7 min  {'zmin': -22.0, 'screw_clearance': 16.19, 'gouge_area_mm2': 0.0, 'holes': 59, 'pocket_left_mm2': 0.0, 'inside_band_left_mm2': 0.0, 'cut_outs_cleared': 20, 'tabs': 180, 'parts_cut_free': 46}
+sheet06_P3_engrave_ring_numbers.nc        ok       3.2 min  {'zmin': -0.5, 'screw_clearance': 55.0, 'vbit_off_curve': 0.0001, 'vbit_missed': 0.0003}
+13 files, 0 failing, machining time about 397 min (feeds as written, rapids 15 m/min, no acceleration)

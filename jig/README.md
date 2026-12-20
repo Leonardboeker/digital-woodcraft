@@ -2,6 +2,8 @@
 
 Digital Woodcraft, IAAC MAA01 2026/27. **Status: design, not built or tested yet.**
 
+**The log jig system** grows from LJ1: one module, several inserts. A log turns and indexes between two lobed discs (LJ2) or between one disc and LJ1's V-cradle (hybrid LJ2H); LJ3 is the scan dock. The six sheets with machine files for the Raptor X-SL and a ShopBot, the assembly guide and the hardware list are in [`system/`](system/README.md).
+
 The jig holds one log (Ø150–350 mm, 0.6–1.5 m long) in two V-cradles on a flat plywood base. Six ArUco markers and three probe holes tie the scan, Rhino and the robot to one coordinate system: the **jig frame**.
 
 ![LJ1 with a sample log](images/LJ1_01_assembly_perspective.png)
