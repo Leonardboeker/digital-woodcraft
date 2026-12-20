@@ -502,11 +502,12 @@ from.
    to its middle (within 30 mm, set in *04 CURVE INPUT*); a drill line goes into every log it passes. Give an object
    a log's name (Properties, Name) to decide yourself. A saw surface without a name is not pushed.
 4. **Choose the log to cut** in *04 INPUT*: type its name into *Active log* (L01). The group *04 OPERATION -> LOG*
-   shows which log each drill line, curve and saw surface goes to; the *Push report* in *04 REPORT* says what goes
-   out and whether it may.
-5. In *04 PUSH INPUT* type your team name and press **Push the active log to the DW layers**. Then in
-   `DW_Master.gh`: **F5**, check **11 CHECK**, and type team and log into **12 SHARE**, for example `Team A L01`:
-   one team file per log.
+   shows which log each drill line, curve and saw surface goes to. *04 STATUS* writes its lines top left in every
+   viewport: a STOP line (red) holds the push, a `!` line (orange) warns, a tag marks the drill line or curve a line
+   is about, and the OK line (green) says what goes out.
+5. In *04 PUSH INPUT* type your team name and press **Push the active log to the DW layers**; it works only while no
+   line says STOP. Then in `DW_Master.gh`: **F5**, check **11 CHECK**, and type team and log into **12 SHARE**, for
+   example `Team A L01`: one team file per log.
 6. **Next log:** change *Active log* and push again. A push replaces everything the last one wrote, the scan on
    `DW::Stock` too.
 
@@ -527,10 +528,12 @@ from.
   tan(tilt), the master's rule for inclined slots. Stickout and nut radius come from `tools/tool_set.json` through
   two *Tool Value* blocks in *04 PILOT HOLE INPUT*, the same blocks as in the master (key in the yellow panel, value
   under the block); they find `tools/` from the folder of the saved `.gh`, so keep `DW_Design.gh` in
-  `grasshopper/`. A line too steep for 10 mm of pilot hole is left out; the report counts it.
-- **Checks before the push:** the active log is placed exactly once, is a block of this file, is not scaled or
-  mirrored, its clamping fits and its fine scan was found. The master's own rules still apply: a curve whose middle
-  is more than 5 mm off the scan is left out (the report counts them), a pocket outline must be flat.
+  `grasshopper/`. A line too steep for 10 mm of pilot hole is left out; 04 STATUS counts it and tags it.
+- **Checks before the push**, one STOP line each in *04 STATUS*: the active log is a block of this file, is placed
+  exactly once, is not scaled or mirrored, its clamping fits, its fine scan was found, it has something to push, and
+  each of its curves lies on the scan as the master tests it: at least one point at every eighth of the curve's
+  length within 5 mm, or the master would leave the curve out and stop (04 STATUS tags such a curve). The master's
+  own rules still apply: a pocket outline must be flat.
 - It uses Rhino 8's **Content Cache** (name `dw_design`): a new push replaces the objects of the last one and leaves
   everything else on those layers alone. Rhino must be idle: if a command runs, press Esc and push again.
 
@@ -556,8 +559,9 @@ from.
 - Joints are mapped onto the master's operations one to one; nothing checks whether two logs really fit.
 - The reference points are computed, not picked; the probed clamping has not met a real log yet.
 - The jig frame is a placeholder until the cell is measured.
-- Native Rhino 8 components and no plugins; the only script components are two *Tool Value* blocks, the same as in
-  the master (C#, `scripts/tool_value.cs`). Tested in Rhino 8.
+- Native Rhino 8 components and no plugins; the only script components are two *Tool Value* blocks and the
+  *Viewport Status* block, the same as in the master (C#, `scripts/tool_value.cs`, `scripts/viewport_status.cs`).
+  Tested in Rhino 8.
 
 The earlier single-log proposal is kept as `grasshopper/DW_Design_SingleLog.gh` with `rhino/DW_Example_Design.3dm`;
 [this picture](docs/img/design_cloud_to_cuts.png) shows what it does.
@@ -648,7 +652,7 @@ stays past the far side.*
 | `nc/example_pocket.nc` | Example 3-axis G-code (a pocket in the example log) |
 | `tools/tool_set.json` | Course tools: cutter, spindle, chainsaw, feeds, speeds, TCPs, meshes (`tools/README.md`) |
 | `scripts/tool_value.cs`, `scripts/tool_pull.cs`, `scripts/tool_lines.cs`, `scripts/tool_tcp.cs`, `scripts/tool_save.cs` | Source of the tool blocks: Tool Value, Pull Tool Set, Tool Lines, Spindle TCP and Chainsaw TCP, Save Tool Set (`tools/README.md`) |
-| `scripts/safe_moves.cs`, `scripts/motion_check.cs`, `scripts/viewport_status.cs` | Source of the master's travel moves (Safe Moves), the tool clearance test (Motion Check) and the status list in the viewport (Viewport Status) |
+| `scripts/safe_moves.cs`, `scripts/motion_check.cs`, `scripts/viewport_status.cs` | Source of the master's travel moves (Safe Moves), the tool clearance test (Motion Check) and the status list in the viewport (Viewport Status, also 04 STATUS of `DW_Design.gh`) |
 | `scripts/tool_check.cs`, `scripts/nc_reader.cs`, `scripts/cell_parts.cs`, `scripts/save_team_file.cs`, `scripts/pull_team_file.cs`, `scripts/team_cell.cs`, `scripts/team_operations.cs` | Source of the other C# components (tool check, NC import, the cell for the team file, team file save, pull and upload check, team file check, the team's drawn operations) |
 | `exchange/` | Team programs as JSON, one file per team; what a file holds: `exchange/README.md` |
 | `viewer/` | Team file viewer for the browser (three.js) |

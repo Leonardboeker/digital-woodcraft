@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.16.1 – 20 December 2026
+
+**Design script: status lines in the viewport (`grasshopper/DW_Design.gh`)**
+- *04 REPORT* is now *04 STATUS*. It writes the checks before the push as lines, top left in every Rhino viewport and
+  in a panel, with the same Viewport Status block as the master (`scripts/viewport_status.cs`).
+- A STOP line holds the push: no active log, or a name that is not a log block of this file; the log is not placed
+  exactly once on `ASM::Logs`; it is scaled or mirrored; the probed points are more than 5 mm off its reference
+  points; no fine scan is stored for it; it has nothing to push; one of its curves is off the scan. The push button
+  works only while no line says STOP.
+- *04 CURVES ON THE JIG* tests a curve as the 0.16 master does: at every eighth of its length, and one point within
+  5 mm of the scan keeps it. The master would leave any other curve out and stop, so the design stops first (0.15
+  tested only the middle and only counted such curves).
+- A `!` line warns and does not block: drill lines too steep for the collet nut, which are left out. Tags in the
+  viewport show what the lines are about: a drill line left out where it starts, a curve off the scan at its middle.
+- The OK line counts what goes out, and the last line names the next steps in the master.
+- *04 CURVES OF THE ACTIVE LOG*: a curve with no name and no placed log within the assignment distance is `none`
+  wherever it is in the list. Before, only the first curve got `none`; a later one got no value at all and a warning,
+  though it still stayed out of the push.
+- Otherwise the checks are those of 0.15; the master's other checks (11 CHECK, 11 STATUS) are not repeated. *04 CHECKS
+  BEFORE THE PUSH* gives one number per check, 0 when its chain finds nothing.
+- `docs/img/canvas_design.png` shows the new canvas. `DW_Design_SingleLog.gh` is unchanged.
+
+**Repository**
+- `.gitattributes` marks PDF files as binary: git took the marker sheet in `jig/markers/` for text, and a Windows clone
+  (`core.autocrlf`) changed its line ends and broke it.
+
+**Tested**
+- The three example logs push as in 0.15, to 0.0 mm. L01 pushed into the 0.16 master: valid, five spindle paths, no
+  red cut; its 11 STATUS has one `!` line, the master's own depth warning for the flat pocket circle on the round log.
+- The curve test against the 0.16 master: a straight line across L01 whose ends sit on the scan and whose middle lies
+  7 mm inside the log gives no STOP line, and the master keeps it (nine spindle paths, 11 REAL DEPTH counts it). A
+  circle 50 mm above the log gives a STOP line and a tag, and the push is refused; given such a curve, the master
+  leaves it out and stops (magenta).
+- Each STOP line forced on a copy of the example assembly: it shows, the push is refused and the DW layers stay as
+  they were. Several STOP lines show in order. With only the `!` line for a steep drill line the push goes, and its
+  tag sits where the line starts.
+- A second curve without a name, at least 2,000 mm from every log, is `none` and stays out of the push, which is the
+  same as without it. A far curve named L01 follows its name and gets the STOP line. With the example assembly loaded,
+  the whole canvas shows no error, warning or remark.
+- The 0.16 test battery in this tree: master 39 cases, share 9, operator 38, the single-log design script into the
+  master, and the privacy and word scans. All cases passed, and the scans found nothing.
+- `.gitattributes` in a fresh clone with `core.autocrlf=true`: the marker PDF checks out byte for byte (17,932 bytes,
+  no CR) and opens, 3 pages. Without it the file had 112 CR bytes and a broken cross-reference table.
+
 ## 0.16 – 20 December 2026
 
 **Travel moves: each tool turns only where it cannot touch anything (master, 10 TRAVEL MOVES)**
