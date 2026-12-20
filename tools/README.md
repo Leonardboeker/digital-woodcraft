@@ -4,18 +4,19 @@
 and the chainsaw, with their tool numbers, TCPs (where the tool tip sits, seen from the robot's flange), meshes, feeds
 and speeds. Both scripts read this same file:
 
-- the master (`DW_Master.gh`, row 01, group 01 TOOL SET) plans every path with it;
-- the robot operator (`DW_Robot_Operator.gh`, row 02, group 02 TOOL SET) simulates and runs the program with it.
+- the master (`DW_Master.gh`) plans every path with it: each row reads the values it uses;
+- the robot operator (`DW_Robot_Operator.gh`, row 02) simulates and runs the program with it.
 
 So a team plans with the tools the robot really has, and nobody types a cutter or a TCP into a script by hand. Teams
 change nothing here: they press **Pull tool set** in row 01 of the master before they plan.
 
 ## What happens with it
 
-1. The master reads the file and shows what it read in the panel next to the Tool Set component: name, status,
-   cutter, speeds and both TCPs. If a value is missing or out of range, the component turns red, its message names
-   the value, and nothing is planned with it.
-2. When a team saves its team file (row 12), the master copies the tool set into it as four lines (see
+1. Each row of the master reads the values it uses with **Tool Value** blocks (see [The blocks](#the-blocks)). The
+   panel next to **Pull tool set** in row 01 names the tool set: name, checksum, placeholder or measured. Every value
+   in the file is checked: if one is missing or out of range, every Tool Value block turns red, its message names the
+   value, and nothing is planned.
+2. When a team saves its team file (row 12), Tool Lines writes the tool set into it as four lines (see
    [Checksum and the team file](#checksum-and-the-team-file)), together with the stickout and flute length the team's
    cuts need (11 DEPTH CHECK).
 3. The robot operator pulls the team file. The **Tool check** (operator, row 03) compares those lines with the tool
@@ -31,7 +32,8 @@ Only the person responsible for the cell (faculty or the robot operator) changes
 
 1. At the cell, measure both TCPs (spike method, see the main README, IAAC tools) and type them into row 02 of the
    operator script: three panels per tool, X, Y and Z in mm. A decimal comma is fine. To use typed values, fill all
-   three panels of that tool; empty panels mean the file's values. A mesh of each tool can be set there too:
+   three panels of that tool; empty panels mean the file's values. **Spindle TCP** and **Chainsaw TCP** in 02 TOOL SET
+   show which TCP counts (`typed: …` or `file: …`). A mesh of each tool can be set there too:
    right-click the Mesh input > Set one Mesh, then Internalise data. An empty mesh input means the file's mesh.
 2. Press **Save tool set** in row 02. It writes the typed TCPs and the meshes into `tools/tool_set.json` and sets the
    status to `measured`. The previous file is kept in `tools/_kept/`, so nothing is lost.
@@ -44,9 +46,24 @@ text editor and keep the format: the field names as below, numbers with a decima
 Grasshopper: a script does not notice by itself that a file changed on disk. Upload the file as in step 3. Do not
 press Pull before uploading: Pull replaces the file with GitHub's (yours would wait in `tools/_kept/`).
 
+## The blocks
+
+Small C# blocks read and write the file, none with more than five inputs or outputs. Source in `scripts/`.
+
+| Block | Where | In → out | What it does |
+|---|---|---|---|
+| Pull Tool Set (`tool_pull.cs`) | master row 01, operator row 02 | Pull → Info | Fetches the newest `tools/tool_set.json` from GitHub, no git and no login; a different local copy goes to `tools/_kept/` first. Then every block that reads the file solves again. Info names the tool set here. |
+| Tool Value (`tool_value.cs`) | the blue input group of every row that uses a tool value | Key → Value | One value of the file. Key, in the yellow panel left of the block, is the field's path as in [Fields](#fields), e.g. `cutter.stickout`. The value shows below the block: a number, a tool number, a text, a TCP point or a mesh (`none (stand-in)` without one). |
+| Tool Lines (`tool_lines.cs`) | master row 12, operator row 02 | SpindleTcp, ChainsawTcp → Lines | The four lines of the team file (see [Checksum and the team file](#checksum-and-the-team-file)). The master leaves both inputs empty, so the file's TCPs count; the operator wires in the TCPs of row 02 for its tool check. |
+| Spindle TCP, Chainsaw TCP (`tool_tcp.cs`) | operator row 02 | X, Y, Z, File → Tcp | The TCP typed in the three panels, or the file's while all three are empty. Half a TCP or a value that is not a number turns the block red. |
+| Save Tool Set (`tool_save.cs`) | operator row 02 | Save, SpindleTcp, SpindleMesh, ChainsawTcp, ChainsawMesh → Info | Writes both TCPs and the meshes into the file as measured; the old file goes to `tools/_kept/` first. Warns when a mesh and its TCP do not fit together. |
+
+All blocks that read the file share one reading of it, renewed when the file changes. A block reads again only when
+it solves: after Pull or Save that happens by itself, after an edit by hand press F5.
+
 ## Fields
 
-Lengths in mm, speeds in mm/s (PRC works in mm/s: mm/min ÷ 60).
+Lengths in mm, speeds in mm/s (PRC works in mm/s: mm/min ÷ 60). The first column is the key a Tool Value block reads.
 
 | Field | Meaning |
 |---|---|
@@ -74,7 +91,7 @@ Lengths in mm, speeds in mm/s (PRC works in mm/s: mm/min ÷ 60).
 
 ## Checksum and the team file
 
-The master writes the tool set into every team file, for example:
+Tool Lines writes the tool set into every team file, for example:
 
     tools IAAC 2027-02 #0eec6960 (placeholder)
     cutter diameter 10 mm, flute 40 mm, stickout 100 mm, nut radius 40 mm, ball end, feed 20 mm/s, plunge 5 mm/s (Ball nose cutter 10 mm, 2 flutes)

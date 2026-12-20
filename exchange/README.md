@@ -23,7 +23,7 @@ The file is the JSON of PRC's Serialize Commands. Its optional data block (`data
 | Line | What it is |
 |---|---|
 | `team example` | The team name, as typed in 12 SHARE |
-| `tools IAAC 2027-02 #0eec6960 (placeholder)` | The tool set the team planned with: its name, checksum and status (`tools/README.md`) |
+| `tools IAAC 2027-02 #0eec6960 (placeholder)` | The tool set the team planned with: its name, checksum and status, from Tool Lines in 12 SHARE (`tools/README.md`) |
 | `cutter diameter 10 mm, flute 40 mm, stickout 100 mm, …` | The cutter of that tool set, then one line each starting `spindle tool 1, TCP …` and `chainsaw tool 2, TCP …` |
 | `step down 5 mm, stepover 4 mm, feed 100 %` | The team's strategy from 01 STRATEGY |
 | `cuts need stickout 90 mm, flute 22 mm` | What the team's deepest cuts need from the cutter (11 DEPTH CHECK); the Tool check blocks a cutter with less |

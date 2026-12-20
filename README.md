@@ -93,9 +93,9 @@ You need Rhino 8 with Grasshopper and PRC 1.817 (Robots in Architecture) with a 
    `grasshopper/DW_Master.gh`.
 3. Put your log on `DW::Stock` and draw your features on the `DW::` layers (table above). Every row picks up its own
    layer. `rhino/DW_Example.3dm` shows one feature per layer.
-4. Row 01 reads the course's tools from `tools/tool_set.json`: the cutter, the spindle, the chainsaw, their feeds and
-   speeds (see [Tool set](#tool-set-one-file-for-all-tools)). Press **Pull tool set** there when the course announces
-   new tool values. Set how the rows cut in **01 STRATEGY**: step down, stepover, feed.
+4. The rows read the course's tools from `tools/tool_set.json`: the cutter, the spindle, the chainsaw, their feeds and
+   speeds (see [Tool set](#tool-set-one-file-for-all-tools)). Press **Pull tool set** in row 01 when the course
+   announces new tool values. Set how the rows cut in **01 STRATEGY**: step down, stepover, feed.
 5. Change the order of the rows in **10 PROGRAM ORDER** if you need another one.
 6. **11 CHECK** must read `True`: every target reachable, no collision, no saw cut that cannot run, no cut deeper than
    the cutter reaches, no curve left out, nothing unread and at least one cutting path. The report under it says which
@@ -109,9 +109,10 @@ You need Rhino 8 with Grasshopper and PRC 1.817 (Robots in Architecture) with a 
 ## The master script
 
 One row per operation, read from left to right. Blue groups are inputs, grey groups are the steps. The inputs sit in
-one column on the left, and every group has a heading and a short note on what it does. The master has four C#
-components (the tool set, the NC reader, the team file save and the upload check) and the operator four (the pull, the
-tool set, the tool check and the team file check), source in `scripts/`; everything else is native Grasshopper and PRC.
+one column on the left, and every group has a heading and a short note on what it does. The C# components have
+their source in `scripts/`. The master has the small tool blocks (Pull Tool Set, Tool Value, Tool Lines), the NC reader,
+the team file save and the upload check. The operator has the team file pull, the same tool blocks with Spindle TCP,
+Chainsaw TCP and Save Tool Set, the tool check and the team file check. Everything else is native Grasshopper and PRC.
 
 ![Master script canvas](docs/img/canvas_master.png)
 
@@ -152,7 +153,8 @@ All moves between two cuts are made in one place, so nobody has to think about t
 
 ## Notes per row
 
-**01 Tool set and strategy.** The cutter, its feeds and both TCPs come from the tool set
+**01 Tool set and strategy.** Pull tool set fetches the newest tool set; the panel beside it names the tool set in
+use. The cutter, its feeds and both TCPs come from the tool set, and each row reads the values it uses
 ([Tool set](#tool-set-one-file-for-all-tools)); nothing about the tools is typed in the master. The sliders in
 01 STRATEGY set how the rows cut with that cutter: a step down larger than the cutter radius is cut back to the radius,
 the stepover is a share of the cutter diameter (at most half), and Feed lowers the cutter's feed and plunge together
@@ -244,13 +246,17 @@ scripts read that file: the cutter (diameter, flute length, stickout, nut radius
 rpm), the chainsaw (tool number, TCP, bar, cutting length, kerf), all feeds and speeds, and a mesh of each tool if
 there is one. Nobody types a tool value into a script.
 
-- **Master, 01 TOOL SET:** reads the file and shows what it read in the panel beside it. **Pull tool set** fetches the
-  newest file from GitHub; a different copy that was there is first kept in `tools/_kept/`. The rows plan with these
-  values, and 11 DEPTH CHECK checks every cut against the cutter.
-- **Team file:** Save in row 12 writes the tool set into it, with what the cuts need from the cutter.
-- **Operator, 02 TOOL SET:** reads the same file. The measured TCPs go into three panels per tool, a mesh into each
-  tool's Mesh input. **Save tool set** writes them into the file (status `measured`); upload it to GitHub, and the
-  teams pull it.
+- **Master:** every row reads the values it uses, in its own blue input group: a yellow panel holds the key, the
+  value's path in the file (`cutter.diameter`, `chainsaw.bar_length`, `spindle.tcp`), and the **Tool Value** block
+  beside it shows the value. Every value in the file is checked: one missing or impossible value turns every Tool Value
+  red, and nothing is planned. **Pull tool set** (row 01) fetches the newest file from GitHub; a different copy that was
+  there is first kept in `tools/_kept/`. The panel beside it names the tool set: name, checksum, placeholder or
+  measured. 11 DEPTH CHECK checks every cut against the cutter.
+- **Team file:** Tool Lines in row 12 writes the tool set into it, with what the cuts need from the cutter.
+- **Operator, row 02:** reads the same file with the same blocks. The measured TCPs go into three panels per tool,
+  and **Spindle TCP** and **Chainsaw TCP** in 02 TOOL SET show which TCP counts: the typed one, or the file's while
+  all three panels are empty. A mesh goes into each tool's Mesh input. **Save tool set** writes the TCPs and meshes
+  into the file (status `measured`); upload it to GitHub, and the teams pull it.
 - **Operator, 03 TOOL CHECK:** compares the team file's tools with the cell's, and names the cutter to mount. A line
   starting with **BLOCKED** keeps Run (row 05) and the RAPID file (row 06) off: another cutter diameter or cutter end,
   too little stickout or flute for the team's cuts, other tool numbers, a shorter chainsaw bar or cutting length, or a
@@ -471,11 +477,11 @@ the tools are measured at the cell.
   meshes in a Rhino file as well.
 - **Before cutting**, measure both TCPs with the spike method (4 poses with a long and a short spike, tool length from
   the holder face) and type them into the TCP X, Y and Z panels in 02 of the operator file (a decimal comma is fine;
-  anything that is not a number in mm turns the Tool Set component red and stops the tools). Then press **Save tool
-  set** and upload `tools/tool_set.json`: the teams pull it in row 01 of the master, and 03 TOOL CHECK flags a team that
-  planned with other values. PRC writes its tools with that TCP but with a load of 0.001 kg: **04 CONTROLLER TOOLS**
-  copies only the load of the controller's calibrated tools (`tool_1.tload := tSpindle.tload;`), once their names are
-  known.
+  anything that is not a number in mm turns the Spindle TCP or Chainsaw TCP block red and stops the tools). Then press
+  **Save tool set** and upload `tools/tool_set.json`: the teams pull it in row 01 of the master, and 03 TOOL CHECK
+  flags a team that planned with other values. PRC writes its tools with that TCP but with a load of 0.001 kg:
+  **04 CONTROLLER TOOLS** copies only the load of the controller's calibrated tools (`tool_1.tload := tSpindle.tload;`),
+  once their names are known.
 
 ![Chainsaw in its cut](docs/img/sim_chainsaw.png)
 
@@ -494,7 +500,8 @@ stays past the far side.*
 | `rhino/DW_Example_Design.3dm` | Example for the design script, with a **synthetic** test cloud on `DW::Scan` |
 | `nc/example_pocket.nc` | Example 3-axis G-code (a pocket in the example log) |
 | `tools/tool_set.json` | The course's tools: cutter, spindle, chainsaw, feeds and speeds, TCPs and meshes; read by both scripts (`tools/README.md`) |
-| `scripts/tool_set.cs`, `scripts/tool_check.cs`, `scripts/nc_reader.cs`, `scripts/save_team_file.cs`, `scripts/pull_team_file.cs`, `scripts/team_cell.cs` | Source of the C# components (tool set, tool check, NC import, team file save, pull and upload check, team file check) |
+| `scripts/tool_value.cs`, `scripts/tool_pull.cs`, `scripts/tool_lines.cs`, `scripts/tool_tcp.cs`, `scripts/tool_save.cs` | Source of the tool blocks: Tool Value, Pull Tool Set, Tool Lines, Spindle TCP and Chainsaw TCP, Save Tool Set (`tools/README.md`) |
+| `scripts/tool_check.cs`, `scripts/nc_reader.cs`, `scripts/save_team_file.cs`, `scripts/pull_team_file.cs`, `scripts/team_cell.cs` | Source of the other C# components (tool check, NC import, team file save, pull and upload check, team file check) |
 | `exchange/` | Team programs as JSON, one file per team; what a file holds: `exchange/README.md` |
 | `viewer/` | Team file viewer for the browser (three.js) |
 | `jig/` | LJ1 log jig (designed, not built yet): Rhino model, DXFs for the CNC, ArUco markers, guide in `jig/README.md` |

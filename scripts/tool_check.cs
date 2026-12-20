@@ -1,6 +1,7 @@
 // Tool Check (Digital Woodcraft operator): compares the tools a team planned with (the tool lines in its team file)
-// with the tools here (Tool Set, row 02). When they do not fit, Ok goes False: Run stays off and the RAPID file gets
-// no program, while the simulation stays visible. A difference this cell's simulation covers anyway is a "!" line only.
+// with the tools here (row 02: the tool set and the TCPs in use). When they do not fit, Ok goes False: Run stays off
+// and the RAPID file gets no program, while the simulation stays visible. A difference this cell's simulation covers
+// anyway is a "!" line only.
 // There is no "run anyway": mount the team's cutter, or the team plans again with this tool set.
 using System;
 using System.Collections.Generic;
@@ -32,7 +33,7 @@ public class Script_Instance : GH_ScriptInstance
     string here = Txt(Tools);
     if (team.Length == 0) { Info = "No team file loaded: pull one in row 01."; return; }
     var h = Parse(here);
-    if (!h.Complete) { Info = "BLOCKED: no complete tool set here, see Tool Set in row 02."; return; }
+    if (!h.Complete) { Info = "BLOCKED: no complete tool set here: see the red or orange block in row 02."; return; }
     var t = Parse(team);
     var block = new List<string>(); var warn = new List<string>(); var note = new List<string>();
     if (t.Id == null)
@@ -90,7 +91,7 @@ public class Script_Instance : GH_ScriptInstance
     else if (d > Tol) warn.Add("! " + text + ": the simulation here uses this cell's TCP, so Valid decides.");
   }
 
-  // the lines Tool Set writes (scripts/tool_set.cs), and the master's "cuts need ..." line
+  // the lines Tool Lines writes (scripts/tool_lines.cs), and the master's "cuts need ..." line
   static Tools Parse(string text)
   {
     var t = new Tools();

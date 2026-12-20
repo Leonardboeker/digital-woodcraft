@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.14.2 – 20 December 2026
+
+**Small tool blocks instead of one large Tool Set component**
+- The Tool Set component with its 10 inputs and 22 outputs is gone, and with it the long wires from row 01 across the
+  canvas. Each row reads the tool values it uses in its own blue input group: a yellow panel holds the key, the value's
+  path in `tools/tool_set.json` (`cutter.diameter`, `chainsaw.bar_length`, `spindle.tcp`), and a **Tool Value** block
+  beside it shows the value. The master has 31 of them, the operator 8.
+- Every value in the file is still checked, as in 0.14: one missing or impossible value turns every Tool Value block
+  red, and nothing is planned. All blocks share one reading of the file, renewed when the file changes.
+- **Pull tool set** is its own block (master row 01, operator row 02): a button in, a report out. After a pull it
+  solves every block that reads the file again.
+- **Tool Lines** writes the four tool lines into the team file (master, row 12); in the operator it gives the tool
+  check the tool set with the TCPs of row 02. The lines are the same as in 0.14.1.
+- Operator, row 02: **Spindle TCP** and **Chainsaw TCP** show which TCP counts, the typed one or the file's.
+  **Save tool set** is its own block with five inputs: the button, both TCPs and both meshes. It still warns when a
+  mesh and its TCP do not fit together.
+- No tool block has more than five inputs or outputs. New sources: `scripts/tool_value.cs`, `tool_pull.cs`,
+  `tool_lines.cs`, `tool_tcp.cs` and `tool_save.cs`; `scripts/tool_set.cs` is gone. `tools/README.md` lists the blocks.
+
+**Canvas**
+- Master, row 01: Pull tool set and the panel that names the tool set sit in 01 TOOL SET INPUT, and the slider wires
+  no longer cross the 01 STRATEGY note.
+- Operator, row 02: the TCP blocks sit level with their panels, and no wire crosses a heading or a note.
+
+**Tested**
+- Master 30 cases, share 8, operator 30, design script to master: all pass. The new operator case changes the
+  local tool set, presses Pull tool set and checks that GitHub's file comes back, the changed one is kept, and the
+  TCP block and the program follow.
+- The example's RAPID code is the same as in 0.14.1.
+- The test battery also checks that the four scripts that read the file share the same code for it.
+
 ## 0.14.1 – 19 December 2026
 
 **Fixed**
