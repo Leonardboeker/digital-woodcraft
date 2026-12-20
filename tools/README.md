@@ -2,10 +2,11 @@
 
 `tool_set.json` is the one place where the course's tools are defined: the cutter in the spindle, the spindle itself
 and the chainsaw, with their tool numbers, TCPs (where the tool tip sits, seen from the robot's flange), meshes, feeds
-and speeds. Both scripts read this same file:
+and speeds. Three scripts read this same file:
 
 - the master (`DW_Master.gh`) plans every path with it: each row reads the values it uses;
-- the robot operator (`DW_Robot_Operator.gh`, row 02) simulates and runs the program with it.
+- the robot operator (`DW_Robot_Operator.gh`, row 02) simulates and runs the program with it;
+- the design script (`DW_Design.gh`, row 04) reads the cutter's stickout and the nut radius for its pilot holes.
 
 So a team plans with the tools the robot really has, and nobody types a cutter or a TCP into a script by hand. Teams
 change nothing here: they press **Pull tool set** in row 01 of the master before they plan.

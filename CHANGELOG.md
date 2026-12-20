@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.15 – 20 December 2026
+
+**Design script: logs as blocks, many logs in one assembly (`grasshopper/DW_Design.gh`)**
+- The design script is rebuilt in four blocks, one row each: 01 REDUCE, 02 LIBRARY, 03 FREE BLOCK and 04 TO THE
+  LAYERS. The single-log script of 0.14 stays as `grasshopper/DW_Design_SingleLog.gh`.
+- 01 REDUCE (teachers only, switched off): each scan on DW::Scan is reduced once to its rings, centre line and three
+  reference points and stored as a Rhino block named after the log. The point cloud and a fine mesh go inside the block
+  on the hidden layers LOG::Scan and LOG::Mesh. The block carries six User Text keys: `id`, `length_mm`,
+  `diameter_max_mm`, `diameter_min_mm`, `volume_m3` and `source`. Every centre line runs from the thick end of the
+  log to the thin end, however the cloud lies, so all log blocks point the same way.
+- Designing never reads a point cloud. Students insert log blocks on ASM::Logs and move them with Move, Rotate or the
+  Gumball; switching on LOG::Scan shows the scans of the placed logs.
+- Only rigid moves count. A scaled or mirrored log block is listed in the report and nothing is pushed.
+- Joints are drawn in Rhino on the master's operations: bolt and screw axes as lines on ASM::Drill, closed outlines on
+  ASM::Pocket::depth N, slot curves on ASM::Slot::depth N, angled cuts as flat surfaces on ASM::Saw. A drill line
+  belongs to every log it passes through, a curve to the nearest placed log, a saw surface to the log it is named after;
+  a name such as `L01` on a line or curve decides instead.
+- The same block stands in the assembly and on the jig (ASM::Jig). Its two placements give the way from the assembly to
+  the robot, so the joints of the active log go back into the log's own frame and onto the jig.
+- One button pushes the active log onto the DW layers for `DW_Master.gh`: pilot holes, curves and saw surfaces, plus the
+  log's fine scan mesh on DW::Stock. A hole starts where its line meets the real surface. A tilted pilot hole is as deep
+  as stickout − 10 − nut radius × tan(tilt) allows; a line too steep for 10 mm of pilot hole is left out and counted.
+  Stickout and nut radius come from `tools/tool_set.json` through two Tool Value blocks, the same as in the master, so
+  the design script and the master work with the same numbers. A new push replaces everything the last one wrote.
+- New Rhino files: `rhino/DW_Example_Assembly.3dm` (three logs placed, with a pocket, two bolts through two logs each
+  and an angled cut) and `rhino/DW_Template_Assembly.3dm` (20 log blocks to start from). All logs in both files are
+  synthetic, generated test data and not scans, and both files say so.
+- On the canvas every wire inside a row is drawn, long ones faint, and no wire runs between the rows. A list from a row
+  above arrives at a small named input at the left edge of the group that reads it (20 in all); select one to see where
+  it comes from. Blue groups hold what you set, each just before the group that uses it, and the steps are grey. No
+  component has more than five inputs or outputs except three native ones with six.
+- README: the overview, the layer and file tables, the jig section and the design script section describe the new
+  script; `tools/README.md` names it among the scripts that read the tool set.
+
+**Tested**
+- Round trip: an operation drawn on a log, the log moved and turned at random and pushed again: the same DW layers,
+  within 0.000001 mm.
+- The three example logs pushed one after the other into the 0.14.3 master: valid, no red cut; L01 five spindle paths,
+  L02 one, L03 one spindle path and one chainsaw cut. Changing the active log leaves nothing of the previous one,
+  DW::Stock included.
+- A scaled and a mirrored log block: a warning, nothing pushed.
+- A bolt line through two logs gives one pilot hole in each, starting at the real surface.
+- The example built by hand with Rhino commands, without touching Grasshopper, pushes the same layers as the example
+  built by script.
+- 20 logs placed at once: the assembly reacts in well under a second, no component holds a point cloud, and moving a
+  log block moves its scan with it.
+- Every one of the 20 logs against its own cloud: the points lie on average within 0.8 mm of the ring loft, 95 % within
+  1.9 mm, the farthest 6.3 mm (worst log in each case).
+- The tests of 0.14.3 still pass: master 30 cases, share 8, operator 30, and the single-log design script into the
+  master.
+
 ## 0.14.3 – 20 December 2026
 
 **The team file blocks: at most five inputs or outputs each**

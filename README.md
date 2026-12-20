@@ -1,7 +1,7 @@
 # Digital Woodcraft – robot scripts
 
 Grasshopper scripts for the IAAC seminar **MAA01 2026/27 · Digital Woodcraft – Adaptive Fabrication for Irregular
-Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.14, see [CHANGELOG.md](CHANGELOG.md).
+Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.15, see [CHANGELOG.md](CHANGELOG.md).
 
 You draw your cuts on the wood in Rhino, one layer per kind of cut. The master script turns them into PRC robot
 commands for the ABB IRB 6700. Every team sends its finished program through this repo to the one person at the robot.
@@ -13,9 +13,9 @@ commands for the ABB IRB 6700. Every team sends its finished program through thi
 1. **Hold the log.** The LJ1 jig in `jig/` holds one log. Its ArUco markers and probe points are meant to give the
    scan, Rhino and the robot one shared coordinate system, the jig frame. Designed, not built yet; the scan is
    registered outside these scripts, and the master does not take the jig frame yet (see [Log jig](#log-jig-jig)).
-2. **Design from a point cloud** (optional). `DW_Design.gh` turns a point cloud into sections, a top edge and a
-   centre line, places holes, a slot and saw cuts on them and pushes them onto `DW::Drill`, `DW::Slot` and `DW::Saw`.
-   It is a proposal made together with Claude, tested on a synthetic cloud so far, see
+2. **Design an assembly of logs** (optional). `DW_Design.gh` keeps each scanned log as a Rhino block. You place the
+   blocks, draw the joints between them in Rhino and push one log at a time onto the `DW::` layers, with its scan
+   mesh on `DW::Stock`. It is a proposal made together with Claude, tested on synthetic logs so far, see
    [below](#dw_designgh--a-proposal).
 3. **Geometry on the DW layers.** The interface between all parts: a line on `DW::Drill` is a hole, a closed curve on
    `DW::Pocket` is a pocket, a flat surface on `DW::Saw` is a chainsaw cut, and so on. Draw them by hand, or push them
@@ -61,7 +61,7 @@ and the log is see-through so that the drill lines inside it show.*
 | `DW::Slot_Inclined` | cyan 23,190,207 | Straight centre lines for tilted slots | 07 |
 | `DW::Saw` | olive 188,189,34 | One flat surface per chainsaw cut (see row 08) | 08 |
 | `DW::NC` | green 44,160,44 | Only a label in the example; NC files go into `nc/` | 09 |
-| `DW::Scan` | teal 0,137,123 | Point cloud of a scan (mm, world coordinates), read only by `DW_Design.gh` | – |
+| `DW::Scan` | teal 0,137,123 | Point clouds (mm, jig frame), one per log, read only by the design scripts | – |
 
 Every operation has one colour, the same in three places: its Rhino layer, its input group in Grasshopper and its
 path in the viewport. Keep the colours when you add layers of your own: a new operation gets a new colour in all three
@@ -352,82 +352,108 @@ workshop; the viewer contains no code from it.
 
 ## DW_Design.gh – a proposal
 
-**An idea, not a fixed part of the seminar:** a proposal made together with Claude (an AI assistant), to show how a
-scan could feed the layers. Use it, change it or leave it out: the master does not depend on it.
+**An idea, not a fixed part of the seminar:** a proposal made together with Claude (an AI assistant), to show how
+scanned logs could become an assembly and then robot cuts. Use it, change it or leave it out: the master does not
+depend on it.
 
-You **design** operations with sliders, one button **pushes** the result onto the `DW::` layers, and `DW_Master.gh`
-reads those layers exactly as before.
-
-![Design script: point cloud, sections, top edge and centre line, then drill lines, a slot and saw surfaces](docs/img/design_cloud_to_cuts.png)
-
-*The synthetic test cloud with what row 02 derives from it (sections, top edge, centre line) and what rows 03 to 05
-design on top (holes, slot, saw surfaces). Drawn thicker than in Rhino.*
+You place your logs as blocks in an assembly, draw the joints between them on the `ASM::` layers, and push **one log
+at a time** onto the `DW::` layers, where `DW_Master.gh` reads it exactly as before. Every log is reduced once to a
+block; designing never reads a point cloud, but the fine scan travels with every placed copy.
 
 ![Design script canvas](docs/img/canvas_design.png)
 
+The script has four blocks, one row each, read top to bottom. Inside a row the data flows from left to right, and
+groups that work side by side stand one above the other. Blue groups hold what you set, each just before the group
+that uses it; the steps are grey, red groups write into the Rhino file and yellow ones only preview. Every wire
+inside a row is drawn, long ones faint. A list from a row above arrives at a small named box at the left edge of the
+group that reads it; that wire is hidden, so no wire runs between the rows. Select the box to see where it comes
+from.
+
+| Block | What it does |
+|---|---|
+| 01 REDUCE | **Teachers only, switched off in the file.** Turns each scan on `DW::Scan` into a log block |
+| 02 LIBRARY | Lists the log blocks in the file: length, diameters, volume and source |
+| 03 FREE BLOCK | Reads what you placed and drew: blocks on `ASM::Logs`, joints on the other `ASM::` layers |
+| 04 TO THE LAYERS | Takes the active log and its joints onto the jig, checks them and pushes them |
+
 ### Quick start
 
-Row numbers below are those of the design script, not of the master.
+1. Open `rhino/DW_Example_Assembly.3dm`, then `grasshopper/DW_Design.gh`. For your own assembly start from
+   `rhino/DW_Template_Assembly.3dm` and save it under your team name.
+2. **Place logs.** Set the layer `ASM::Logs` current, `Insert` a block (L01 … L20) and move and turn it with `Move`,
+   `Rotate`, `Rotate3D` or the Gumball. **Never scale or mirror a log**: 04 lists it and refuses to push it.
+3. **Draw the joints** on the placed logs:
 
-1. Open `rhino/DW_Example_Design.3dm`, then `grasshopper/DW_Design.gh`.
-2. **Row 01 Source.** The default is a **synthetic test cloud: random points on the example log (`DW::Stock`) plus
-   noise. It is not a scan.** To use the cloud object on `DW::Scan` instead, switch *Source* to "Scan layer DW::Scan"
-   (in this example file that object is the synthetic cloud too, named "SYNTHETIC test cloud - not a scan").
-3. **Row 02** thins the cloud, cuts sections along the log's own axis, wraps each one in a convex outline and derives
-   the **top edge** and the **centre line** as smooth curves.
-4. **Rows 03 to 05** design the drill holes, the slot and the saw cuts from those curves.
-5. **Row 06:** press *Push to Rhino layers*. Then switch to `DW_Master.gh` and press **F5** (Solution, Recompute) once,
-   so that it reads the new layers.
+   | Joint | Draw | Layer | Becomes |
+   |---|---|---|---|
+   | screw, bolt | a line along its axis, through all the logs it holds | `ASM::Drill` | a pilot hole in each log |
+   | lap, tenon | a closed flat outline at the wood's highest point | `ASM::Pocket::depth 30` | a pocket that deep |
+   | groove | its centre line on the log | `ASM::Slot::depth 20` | a slot that deep |
+   | angled cut | a flat surface facing the waste, **named after its log** (L03) | `ASM::Saw` | a chainsaw cut |
 
-| Row | Design | Lands on | What the master expects |
-|---|---|---|---|
-| 03 | holes spread along the top edge, straight down | `DW::Drill` | a line from the entry point down to the hole bottom |
-| 04 | one curve on the log surface, beside the top edge | `DW::Slot` | slot centre line on the stock surface, following the log |
-| 05 | one cross cut per section: a flat surface from a margin before the near side to a margin past the far side, down to the cut depth | `DW::Saw` | one flat surface per cut, normal on the waste side, at least 50 mm past the far side |
-
-Row 05 has three inputs: the margin past the log (60 mm), the cut depth below the top (100 mm) and the waste side
-(right or left, seen from the robot). Defaults on the example log: 5 holes (60 mm deep), 1 slot curve, 6 saw surfaces.
-With them **11 CHECK reads `True`** in the master.
+   Add sublayers for other depths, for example `ASM::Pocket::depth 15`. A curve belongs to the placed log nearest
+   to its middle (within 30 mm, set in *04 CURVE INPUT*); a drill line goes into every log it passes. Give an object
+   a log's name (Properties, Name) to decide yourself. A saw surface without a name is not pushed.
+4. **Choose the log to cut** in *04 INPUT*: type its name into *Active log* (L01). The group *04 OPERATION -> LOG*
+   shows which log each drill line, curve and saw surface goes to; the *Push report* in *04 REPORT* says what goes
+   out and whether it may.
+5. In *04 PUSH INPUT* type your team name and press **Push the active log to the DW layers**. Then in
+   `DW_Master.gh`: **F5**, check **11 CHECK**, and type team and log into **12 SHARE**, for example `Team A L01`:
+   one team file per log.
+6. **Next log:** change *Active log* and push again. A push replaces everything the last one wrote, the scan on
+   `DW::Stock` too.
 
 ### What the push does
 
-- It uses Rhino 8's **Content Cache** (name `dw_design`). It tags what it writes, so a new push **replaces** the old
-  objects instead of stacking more; fewer objects remove the extra ones. The tag is saved in the `.3dm`, so this also
-  holds after closing and reopening the file.
-- It does **not** touch other objects on those layers. The master reads *every* object on a layer. If you start from
-  `rhino/DW_Example.3dm`, delete its example objects on `DW::Drill`, `DW::Slot` and `DW::Saw` before the first push
-  (`rhino/DW_Example_Design.3dm` has them removed already).
-- The script sets `DW::Drill`, `DW::Slot` and `DW::Saw` to the colours of the layer table above, so the Rhino layer,
-  the input group and the preview share one colour.
-- Rhino must be idle: if a command is running, press Esc and push again. An empty result removes the old objects.
+- **Frames.** Each log keeps the frame it was scanned in on the jig (the log frame, log along X). Its block instance
+  in the assembly says where it stands; 04 takes the joints back through the inverse of that placement and then onto
+  the jig. Measured: drawn and pushed geometry agree to better than 0.000001 mm, wherever the log stands.
+- **Clamping**, chosen in *04 CLAMPING INPUT*. *placeholder*: the log lies where the template's jig holds it.
+  *probed*: type the three reference points as touched with the spike at the robot (robot frame, one `x,y,z` per
+  line); the log is fitted onto them, and the push only works when they agree with the block's reference points
+  within 5 mm.
+- **What lands where.** Pilot holes on `DW::Drill`; pocket and slot curves exactly as drawn on their
+  `DW::Pocket::depth …` and `DW::Slot::depth …` layers; saw surfaces on `DW::Saw`; the fine scan mesh of the log on
+  `DW::Stock` (a hole starts at its surface); a copy of the log block on `ASM::Jig`.
+- **Pilot holes** start where the line enters the scan and go as deep as the wood, the *Pilot hole depth* and the
+  nut allow. A tilted line brings the collet nut closer to the wood: it gets at most stickout − 10 − nut radius ×
+  tan(tilt), the master's rule for inclined slots. Stickout and nut radius come from `tools/tool_set.json` through
+  two *Tool Value* blocks in *04 PILOT HOLE INPUT*, the same blocks as in the master (key in the yellow panel, value
+  under the block); they find `tools/` from the folder of the saved `.gh`, so keep `DW_Design.gh` in
+  `grasshopper/`. A line too steep for 10 mm of pilot hole is left out; the report counts it.
+- **Checks before the push:** the active log is placed exactly once, is a block of this file, is not scaled or
+  mirrored, its clamping fits and its fine scan was found. The master's own rules still apply: a curve whose middle
+  is more than 5 mm off the scan is left out (the report counts them), a pocket outline must be flat.
+- It uses Rhino 8's **Content Cache** (name `dw_design`): a new push replaces the objects of the last one and leaves
+  everything else on those layers alone. Rhino must be idle: if a command runs, press Esc and push again.
 
-### Design and master in the same Rhino
+### Adding logs to the library (teachers)
 
-- Grasshopper solves **only the file in front**: switching to the other file enables it and pauses the one you left.
-- The master reads its layers through Geometry Pipelines. A master that sat in the background does not notice the first
-  push into empty layers by itself: switch to it and press **F5**.
-- Tested with a copy of the master: 11 CHECK reads `True` after a push with the defaults (5 holes, 1 slot, 6 saw
-  surfaces), program time about 1310 s.
-
-### Your own scan
-
-- Put the point cloud object on the layer `DW::Scan` (sublayer of `DW`, colour 0,137,123) and switch *Source* to
-  "Scan layer DW::Scan". Millimetres, Rhino world coordinates. Several cloud objects are merged, hidden and locked ones
-  count too. Keep nothing else on that layer.
-- The log lies roughly flat with its axis across the *Far side direction* (horizontal, away from the robot; default +X,
-  as the master expects: robot at the world origin, log in front of it at +X with its axis along Y). Change that
-  vector if your setup differs.
-- The master needs the log itself on `DW::Stock`, as a closed solid or a mesh (for example the meshed scan).
+1. Put each cloud on `DW::Scan`, registered in the jig frame (log along +X, resting on the cradles), and name it after
+   the tag on the log: L21, L22 … Log names have no spaces and none of `* ? #`.
+2. In `DW_Design.gh` select the 01 groups and enable them (**Ctrl+E**; they are disabled so the file costs nothing
+   for students). Set *Source of the clouds* in *01 SOURCE INPUT* to *scan*.
+3. Press **Store the logs as blocks** at the end of row 01. Each centre line runs from the thick end of the log to
+   the thin end, however the cloud lies. Each log becomes three blocks: `L21` (curves, reference points, User Text
+   `id`, `length_mm`, `diameter_max_mm`, `diameter_min_mm`, `volume_m3`, `source`) with `L21 scan` (the cloud) and
+   `L21 mesh` (the fine mesh) inside, on hidden layers. A log is stored once; to redo one, delete its three blocks
+   first.
+4. Disable the 01 groups again (**Ctrl+D**), then delete the clouds on `DW::Scan`: they live on in the blocks.
+5. Mark the three reference points on the log right after the scan (two on the top line, one 45° round the log),
+   so they can be probed at the robot.
 
 ### Limits
 
-- A section is a convex outline, so a hollow log is filled. Cuts are spaced evenly along the fitted axis.
-- The slot offset must stay inside the width of the log.
-- Rhino's *Geometry Pipeline* cannot read point clouds, so the script uses *Query Model Objects* and *Model Object*.
-- Rhino's own *Point Cloud Section* and *Contour* gave no usable result on noisy clouds in the tests, so the script cuts
-  its own slabs of points (slider *Section slab thickness*).
-- No real scan was available yet: the registration of a scan into the world frame is not part of this script.
-- Native Rhino 8 components only, no C#, no plugins. Tested in Rhino 8.
+- **Synthetic logs only so far:** L01 – L20 are generated test logs, not scans (User Text `source = synthetic`).
+- A real scan with a million points makes big files: every log block carries its cloud.
+- Joints are mapped onto the master's operations one to one; nothing checks whether two logs really fit.
+- The reference points are computed, not picked; the probed clamping has not met a real log yet.
+- The jig frame is a placeholder until the cell is measured.
+- Native Rhino 8 components and no plugins; the only script components are two *Tool Value* blocks, the same as in
+  the master (C#, `scripts/tool_value.cs`). Tested in Rhino 8.
+
+The earlier single-log proposal is kept as `grasshopper/DW_Design_SingleLog.gh` with `rhino/DW_Example_Design.3dm`;
+[this picture](docs/img/design_cloud_to_cuts.png) shows what it does.
 
 ## Log jig (`jig/`)
 
@@ -442,7 +468,7 @@ yet.** Parts, CNC files, markers, assembly and use: [`jig/README.md`](jig/README
 How it ties into the scripts:
 - **Scan:** the six ArUco markers sit at known positions in the jig frame. Fitting them (outside these scripts, in
   your scan or photogrammetry software, see `jig/README.md` step 4) puts the scan into that frame, and the registered
-  cloud goes onto `DW::Scan`, where `DW_Design.gh` reads it.
+  cloud goes onto `DW::Scan`, where row 01 of `DW_Design.gh` turns it into a log block.
 - **Robot:** touching the probe holes P1, P2 and P3 with a pointed calibration spike gives the jig frame in robot
   coordinates. A 90° spike stops **2.0 mm below the top face** of the base, in the Ø4 hole.
 - **CNC:** the plywood parts are cut on a 3-axis CNC from two sheets of 21 mm birch plywood (DXFs in `jig/DXF/`).
@@ -452,10 +478,12 @@ How it ties into the scripts:
 ![The jig parts nested on two sheets of 2500 × 1250 plywood](jig/images/LJ1_07_flat_parts_sheets.png)
 
 **Still open: jig frame and robot coordinates.**
-- The jig, the scan and the design script work in the jig frame (Rhino world = jig frame, log along X). The master
-  works in robot coordinates (robot base at the world origin, log along Y, far side +X) and has no jig frame input yet.
-- Until it has one: in `DW_Design.gh` set *Far side direction* to the jig's Y axis that points away from the robot.
-  Before running the master, move the stock and the pushed geometry with Orient3Pt from P1, P2, P3 of the jig model
+- The jig and the scan work in the jig frame (Rhino world = jig frame, log along X). The master works in robot
+  coordinates (robot base at the world origin, log along Y, far side +X) and has no jig frame input yet.
+- Until it has one: `DW_Design.gh` fits the active log onto its three reference points probed at the robot
+  (*probed* clamping), so what it pushes is already in robot coordinates. For geometry drawn in the jig frame, and
+  for `DW_Design_SingleLog.gh` (set its *Far side direction* to the jig's Y axis that points away from the robot):
+  before running the master, move the stock and the pushed geometry with Orient3Pt from P1, P2, P3 of the jig model
   onto the same points probed on the robot (`jig/README.md`, step 7). Take P1 to P3 in the model 2.0 mm below the top
   face as well, where the spike stops, or everything lands 2 mm low.
 - The same three points could define a work object on the controller (origin P1, X toward P2, Y toward P3), so the
@@ -500,12 +528,15 @@ stays past the far side.*
 |---|---|
 | `grasshopper/DW_Master.gh` | The script each team uses: one row per operation, program order, simulation, check, save |
 | `grasshopper/DW_Robot_Operator.gh` | For the one person at the robot: loads a team file, checks tools and cell, shows the team's operations, runs it live over RWS or writes it as a RAPID file |
-| `grasshopper/DW_Design.gh` | Optional design script (a proposal): point cloud → curves → drill lines, slot and saw surfaces on the `DW::` layers |
+| `grasshopper/DW_Design.gh` | Optional design script (a proposal): an assembly of log blocks, pushed log by log |
+| `grasshopper/DW_Design_SingleLog.gh` | The earlier one-log design script: point cloud → drill lines, slot, saw cuts |
 | `rhino/DW_Template.3dm` | Start file for a team: the `DW::` layers, the robot table and the jig (placeholders) |
 | `rhino/DW_Example.3dm` | Example log with one feature per layer |
-| `rhino/DW_Example_Design.3dm` | Example for the design script, with a **synthetic** test cloud on `DW::Scan` |
+| `rhino/DW_Template_Assembly.3dm` | Start file for `DW_Design.gh`: 20 **synthetic** log blocks, `ASM::` layers |
+| `rhino/DW_Example_Assembly.3dm` | Example for `DW_Design.gh`: three **synthetic** logs placed, with joints |
+| `rhino/DW_Example_Design.3dm` | Example for `DW_Design_SingleLog.gh`: a **synthetic** test cloud on `DW::Scan` |
 | `nc/example_pocket.nc` | Example 3-axis G-code (a pocket in the example log) |
-| `tools/tool_set.json` | The course's tools: cutter, spindle, chainsaw, feeds and speeds, TCPs and meshes; read by both scripts (`tools/README.md`) |
+| `tools/tool_set.json` | Course tools: cutter, spindle, chainsaw, feeds, speeds, TCPs, meshes (`tools/README.md`) |
 | `scripts/tool_value.cs`, `scripts/tool_pull.cs`, `scripts/tool_lines.cs`, `scripts/tool_tcp.cs`, `scripts/tool_save.cs` | Source of the tool blocks: Tool Value, Pull Tool Set, Tool Lines, Spindle TCP and Chainsaw TCP, Save Tool Set (`tools/README.md`) |
 | `scripts/tool_check.cs`, `scripts/nc_reader.cs`, `scripts/cell_parts.cs`, `scripts/save_team_file.cs`, `scripts/pull_team_file.cs`, `scripts/team_cell.cs`, `scripts/team_operations.cs` | Source of the other C# components (tool check, NC import, the cell for the team file, team file save, pull and upload check, team file check, the team's drawn operations) |
 | `exchange/` | Team programs as JSON, one file per team; what a file holds: `exchange/README.md` |
