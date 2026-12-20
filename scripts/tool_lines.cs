@@ -1,8 +1,9 @@
 // Tool Lines (Digital Woodcraft): the four tool lines of tools/tool_set.json that go into the team file and that the
-// robot operator's tool check compares: "tools <name> #<checksum> (<status>)", then the cutter, the spindle and the
-// chainsaw with their TCPs. SpindleTcp and ChainsawTcp are optional: the operator wires in the TCPs of row 02, the
-// master leaves them empty and the file's TCPs count. Reads the file like the Tool Value blocks (one shared reading,
-// every value checked): a missing or impossible value turns this block red and gives no lines.
+// robot operator's tool check compares: "tools <name> #<checksum> (<status>)", then the cutter, the spindle (with the
+// approach speed between cuts) and the chainsaw with their TCPs, feeds and speeds. SpindleTcp and ChainsawTcp are
+// optional: the operator wires in the TCPs of row 02, the master leaves them empty and the file's TCPs count. Reads the
+// file like the Tool Value blocks (one shared reading, every value checked): a missing or impossible value turns this
+// block red and gives no lines.
 // The folder is found from this .gh file: <repo>/grasshopper/<file>.gh -> <repo>/tools/tool_set.json.
 using System;
 using System.Collections.Generic;
@@ -41,7 +42,8 @@ public class Script_Instance : GH_ScriptInstance
       "cutter diameter " + N(v, "cutter.diameter") + " mm, flute " + N(v, "cutter.flute_length") + " mm, stickout " + N(v, "cutter.stickout")
         + " mm, nut radius " + N(v, "cutter.nut_radius") + " mm, " + v["cutter.end"] + " end, feed " + N(v, "cutter.feed") + " mm/s, plunge "
         + N(v, "cutter.plunge") + " mm/s (" + v["cutter.label"] + ")",
-      "spindle tool " + v["spindle.tool_no"] + ", TCP X " + F(sp.X) + " Y " + F(sp.Y) + " Z " + F(sp.Z) + " mm, " + N(v, "spindle.rpm") + " rpm",
+      "spindle tool " + v["spindle.tool_no"] + ", TCP X " + F(sp.X) + " Y " + F(sp.Y) + " Z " + F(sp.Z) + " mm, " + N(v, "spindle.rpm") + " rpm, approach "
+        + N(v, "approach_speed") + " mm/s",  // the approach speed moves both tools between cuts; it rides on this line
       "chainsaw tool " + v["chainsaw.tool_no"] + ", TCP X " + F(sw.X) + " Y " + F(sw.Y) + " Z " + F(sw.Z) + " mm, bar " + N(v, "chainsaw.bar_length")
         + " mm, cutting length " + N(v, "chainsaw.cutting_length") + " mm, kerf " + N(v, "chainsaw.kerf") + " mm, feed " + N(v, "chainsaw.feed")
         + " mm/s, retract " + N(v, "chainsaw.retract") + " mm/s" });
@@ -103,7 +105,8 @@ public class Script_Instance : GH_ScriptInstance
   static Dictionary<string, object> Load(string file, List<string> err)
   {
     Dictionary<string, object> v = new Dictionary<string, object>();
-    if (!IOFile.Exists(file)) { err.Add("No tools/tool_set.json in this copy of the repo: press Pull tool set to fetch it from GitHub."); return v; }
+    if (!IOFile.Exists(file)) { err.Add("No tools/tool_set.json next to this file's folder: open the .gh from the unpacked repo folder (tools/ beside "
+                    + "grasshopper/), or press Pull tool set (master row 01, operator row 02)."); return v; }
     string raw = IOFile.ReadAllText(file);
     JsonObject o;
     try { o = JsonNode.Parse(raw) as JsonObject; } catch (Exception e) { err.Add("tools/tool_set.json is no valid JSON (" + e.Message + ")."); return v; }

@@ -96,11 +96,18 @@ public class Script_Instance : GH_ScriptInstance
     if (error != null) return error + " The tool set here stays as it is.";
     string at = " (main at " + commit.Substring(0, 7) + ", " + DateTime.Now.ToString("HH:mm") + ")";
     if (data == null) return "GitHub has no " + RepoPath + at + ": the tool set here stays as it is.";
-    if (IOFile.Exists(file) && IOFile.ReadAllBytes(file).SequenceEqual(data)) return "The tool set here is already the newest one on GitHub" + at + ".";
+    if (IOFile.Exists(file) && SameText(IOFile.ReadAllBytes(file), data)) return "The tool set here is already the newest one on GitHub" + at + ".";
     string kept = Keep(file);
     Write(file, data);
     wrote = true;
     return "Pulled the tool set from GitHub" + at + "." + kept;
+  }
+
+  // a git clone on Windows has CRLF line ends where the file on GitHub has LF: compare with LF line ends only
+  static bool SameText(byte[] a, byte[] b)
+  {
+    Func<byte[], string> norm = x => Encoding.UTF8.GetString(x).Replace("\r\n", "\n");
+    return norm(a) == norm(b);
   }
 
   static string Keep(string file)
@@ -214,7 +221,8 @@ public class Script_Instance : GH_ScriptInstance
   static Dictionary<string, object> Load(string file, List<string> err)
   {
     Dictionary<string, object> v = new Dictionary<string, object>();
-    if (!IOFile.Exists(file)) { err.Add("No tools/tool_set.json in this copy of the repo: press Pull tool set to fetch it from GitHub."); return v; }
+    if (!IOFile.Exists(file)) { err.Add("No tools/tool_set.json next to this file's folder: open the .gh from the unpacked repo folder (tools/ beside "
+                    + "grasshopper/), or press Pull tool set (master row 01, operator row 02)."); return v; }
     string raw = IOFile.ReadAllText(file);
     JsonObject o;
     try { o = JsonNode.Parse(raw) as JsonObject; } catch (Exception e) { err.Add("tools/tool_set.json is no valid JSON (" + e.Message + ")."); return v; }

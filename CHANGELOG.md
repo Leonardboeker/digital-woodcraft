@@ -1,5 +1,97 @@
 # Changelog
 
+## 0.16 – 20 December 2026
+
+**Travel moves: each tool turns only where it cannot touch anything (master, 10 TRAVEL MOVES)**
+- The tool turns only at its travel height: the top of the stock and jig + the reach of the tool (the farthest point of
+  its shape from its TCP) + the safe height. In the example the spindle travels at 1,333 mm (980 + 303 + 50) and the
+  chainsaw at 1,815 mm (980 + 785 + 50). Before, the tool turned on the safe plane, 50 mm above the stock, where a long
+  tool could swing into the wood or the jig.
+- Between two paths that point the same way (within 1°) the tool still crosses on the safe plane. Otherwise it goes
+  straight up to the travel height, across, turns on the spot above the next path and goes straight down into it.
+  These straight moves run at the approach speed.
+- Each tool block starts with a joint move from home to its travel height above its first path, already turned that
+  way, and ends straight up before it goes home. The start poses above the middle of the stock (10 START POSES) are
+  gone.
+- New C# blocks Safe Moves Spindle and Safe Moves Chainsaw (`scripts/safe_moves.cs`), five inputs and five outputs
+  each. They read the first and last target of each path from PRC's path object, read only, because PRC has no
+  component that gives them. If a PRC update changes that object, their Status line names what is missing and the PRC
+  build, and Valid stays `False`.
+- The example program takes 928 s instead of 907 s (+2.4 %), and 999 s instead of 971 s with `nc/example_pocket.nc`.
+
+**One spin direction for the spindle (02 SPIN DIRECTION)**
+- Every spindle row and the NC file turn the tool's X axis level and toward the robot base, from the middle of the
+  stock. Within each tool block of the example A4 now turns at most 12° and A6 at most 33°. The Tool X axis input of
+  01 STRATEGY is gone.
+
+**Row 11: tool clearance and one list of every check (11 TOOL CLEARANCE, 11 STATUS)**
+- Motion Check (`scripts/motion_check.cs`) goes through PRC's simulation pose by pose and tests what PRC does not: the
+  wrist A5 (`!` closer than 20° to straight, STOP closer than 10°), the winding of A4 and A6 within a tool block (`!`
+  beyond 90°, STOP beyond 180° or within 5° of an end stop), the collet nut and the tool bodies against the table and
+  the jig, the tools against the wood (only the cutter and the bar go in, the rest stays 10 mm clear) and that the
+  cutter reaches each cut from its own side. Where the tool turns it adds poses, so no point of a tool jumps more than
+  10 mm between two tested poses.
+- The limits are named constants at the top of the script, not sliders, so no slider can loosen a safety check. The
+  README section "What 11 CHECK tests" lists each with its reason.
+- Viewport Status (`scripts/viewport_status.cs`) writes every line, OK, `!` or STOP, into a panel and top left in the
+  Rhino viewport, with tags where a line applies. Valid reads `True` only without a STOP.
+- The checks run with every solution, no button: from disk the master opens in 0.98 s instead of 0.83 s and solves a
+  new program in 0.59 s instead of 0.52 s; the Motion Check itself takes about 0.1 s.
+
+**Depth check (11 DEPTH CHECK, 11 REAL DEPTH)**
+- A tilted drill hole leaves room for the collet nut like an inclined slot: its length + 10 mm + nut radius × tan(tilt)
+  at most the stickout, with the tilt measured from the surface where the drill goes in. The example's 30° hole raises
+  what the cuts need from 90 mm to 93.1 mm of stickout.
+- The depth of a pocket, contour or slot is its layer's depth plus how far its point farthest from the stock lies off
+  the surface. Above or below the surface, both count as deeper.
+- A curve that runs more than 5 mm off the stock somewhere turns orange in 11 REAL DEPTH: a warning.
+- On the stock: a curve is kept when one of its points at every eighth of its length lies within 5 mm of the stock
+  (before: its middle). A drill line still counts by its entry.
+
+**Operator: the tool check compares the feeds and speeds (03 TOOL CHECK)**
+- A team file with a faster cutter feed or plunge, chainsaw feed or retract, or approach speed than the cell's tool set
+  is BLOCKED; a slower one is a `!` line. Another spindle rpm is a `!` line; a collet nut larger than the team planned
+  with is BLOCKED. The spindle line of the team file now names the approach speed; files saved before 0.16 have none,
+  and the check says it did not compare it.
+- While every line of 04 CONTROLLER TOOLS is a comment, the tool check shows a `!` line: the robot would move the tools
+  as if they weighed 0.001 kg. The README lists filling them in under "before the first run".
+- The Override slider in 05 ROBOT INPUT goes up to 25 % instead of 100 %; a higher limit is the operator's decision
+  after a dry run.
+
+**Smaller fixes**
+- Pull tool set and the team file pull compare the text with LF line ends. A git clone on Windows has CRLF, so Pull
+  tool set used to pull the same file again every time and leave a copy in `tools/_kept/`.
+- Team Cell and the Pull panel show the file's time on this computer, named so; it is when the file was unpacked or
+  pulled, not when the team saved it.
+- The four tool blocks share one message for a missing `tools/tool_set.json`. It no longer points the design script
+  to a Pull button it does not have.
+- `exchange/example.json` is saved again from this master, on `rhino/DW_Example.3dm` with `nc/example_pocket.nc`: 2120
+  moves and 999 s, the same as the master shows with that file picked (998.6 s).
+- PRC's collision check covers the robot and each tool's stand-in body, not only the robot's links as the README and
+  the 10 TOOLS caption said. It does not cover the cutter, the bar or the collet nut: 11 DEPTH CHECK and
+  11 TOOL CLEARANCE test those.
+
+**Tested**
+- The test battery: master 39 cases (30 before), share 9 (8), operator 38 (30), the single-log design script into the
+  master, and the privacy and word scans, in the dev copy and again in a copy of 9e61be7 with only the 0.16 files
+  changed. All cases passed in both, and the scans found nothing.
+- New master cases: the 15 lines of 11 STATUS all OK on the example; the spindle turns only at its travel height; two
+  saw cuts 15° apart turn the saw only at its travel height. And on purpose, each with its own STOP or `!` line: a jig
+  post 30 mm beside a hole (STOP, the spindle body touches it), a pocket drawn under the log (STOP, the cutter cannot
+  reach it from its side), a flat outline drawn out over the slope of the log (`!`, orange, Valid stays True), the
+  pockets spun 120° against the other cuts (`!` wrist winding), a 60 mm drill line at 45° (STOP, too deep; upright it
+  is fine) and an NC path 120 mm into the log (STOP from 11 TOOL CLEARANCE, none from 11 DEPTH CHECK).
+- New operator cases: a faster cutter feed, a faster approach speed and a smaller collet nut in the team file are
+  BLOCKED; a slower chainsaw feed and another rpm give a `!` line; a team file without approach speed gives a note; the
+  `!` line while 04 holds only comments goes once a load line is filled in; the tool set with CRLF line ends is not
+  pulled again and `tools/_kept/` stays as it was.
+- New share case: a fresh save of the example from this master equals `exchange/example.json`: the same 2120 moves, the
+  time within 1 s.
+- RAPID of the example: the spindle turns twice, by 30° and by 20°, both at its travel height (z 1332.655). 0.15.1
+  turned it four times (30°, 30°, 90° and 20°) at z 1030, 50 mm above the log: the first turn is now part of the joint
+  move from home, and the 90° turn is gone with the one spin direction. The tool change goes up to the travel
+  height, home, the stop, then a joint move to the chainsaw's travel height above its first cut.
+
 ## 0.15.1 – 20 December 2026
 
 Polish only, no new features.

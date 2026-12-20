@@ -57,7 +57,7 @@ public class Script_Instance : GH_ScriptInstance
     if (System.IO.File.Exists(local)) File = local;
     if (last[1].Length > 0) Info = last[1];
     else if (check) Info = "After the upload, press Check upload: it compares the file on GitHub with the one you saved.";
-    else if (System.IO.File.Exists(local)) Info = team + ".json from " + System.IO.File.GetLastWriteTime(local).ToString("dd.MM.yyyy HH:mm") + ". Pull fetches the newest one from GitHub.";
+    else if (System.IO.File.Exists(local)) Info = team + ".json here, file time on this computer " + System.IO.File.GetLastWriteTime(local).ToString("dd.MM.yyyy HH:mm") + ". Pull fetches the newest one from GitHub.";
     else Info = "No " + team + ".json here yet: press Pull to fetch it from GitHub.";
   }
 
@@ -71,7 +71,7 @@ public class Script_Instance : GH_ScriptInstance
     string note = "";
     if (System.IO.File.Exists(local))
     {
-      if (System.IO.File.ReadAllBytes(local).SequenceEqual(data)) return team + ".json here is already the newest one on GitHub" + at + ".";
+      if (SameText(System.IO.File.ReadAllBytes(local), data)) return team + ".json here is already the newest one on GitHub" + at + ".";
       string kept = Path.Combine(Path.GetDirectoryName(local), "_kept");
       Directory.CreateDirectory(kept);
       System.IO.File.Copy(local, Path.Combine(kept, team + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + ".json"));
@@ -85,6 +85,13 @@ public class Script_Instance : GH_ScriptInstance
     return "Pulled " + team + ".json from GitHub" + at + "." + note;
   }
 
+  // a git clone on Windows has CRLF line ends where the file on GitHub has LF: compare with LF line ends only
+  static bool SameText(byte[] a, byte[] b)
+  {
+    Func<byte[], string> norm = x => Encoding.UTF8.GetString(x).Replace("\r\n", "\n");
+    return norm(a) == norm(b);
+  }
+
   // master: is GitHub's file the one Save wrote here?
   static string Check(string root, string team, string saved)
   {
@@ -93,7 +100,7 @@ public class Script_Instance : GH_ScriptInstance
     string at = " (main at " + commit.Substring(0, 7) + ", " + DateTime.Now.ToString("HH:mm") + ")";
     if (saved.Length == 0 || !System.IO.File.Exists(saved)) return "No " + team + ".json saved here yet: press Save first" + (data == null ? "." : " (GitHub has one" + at + ").");
     if (data == null) return team + ".json is not on GitHub yet" + at + ": upload it from exchange/ on the GitHub page (Add file > Upload files).";
-    if (System.IO.File.ReadAllBytes(saved).SequenceEqual(data)) return "GitHub has exactly the " + team + ".json you saved" + at + ". The operator can pull it.";
+    if (SameText(System.IO.File.ReadAllBytes(saved), data)) return "GitHub has exactly the " + team + ".json you saved" + at + ". The operator can pull it.";
     return "GitHub has another " + team + ".json than the one you saved at " + System.IO.File.GetLastWriteTime(saved).ToString("HH:mm") + at + ": upload it again.";
   }
 

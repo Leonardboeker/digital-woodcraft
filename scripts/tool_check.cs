@@ -1,7 +1,8 @@
 // Tool Check (Digital Woodcraft operator): compares the tools a team planned with (the tool lines in its team file)
-// with the tools here (row 02: the tool set and the TCPs in use). When they do not fit, Ok goes False: Run stays off
-// and the RAPID file gets no program, while the simulation stays visible. A difference this cell's simulation covers
-// anyway is a "!" line only.
+// with the tools here (row 02: the tool set and the TCPs in use), feeds and speeds included. When they do not fit, Ok
+// goes False: Run stays off and the RAPID file gets no program, while the simulation stays visible. A difference this
+// cell's simulation covers anyway, or a slower program, is a "!" line only. Loads: the lines of row 04; while they are
+// all comments, a "!" line asks for the tool loads.
 // There is no "run anyway": mount the team's cutter, or the team plans again with this tool set.
 using System;
 using System.Collections.Generic;
@@ -15,18 +16,19 @@ public class Script_Instance : GH_ScriptInstance
 {
   const double Tol = 0.5;      // mm: measuring noise
   const double TcpBlock = 20;  // mm: a TCP further off is a typo or another tool, not a measuring difference
+  const double SpeedTol = 0.001;  // mm/s: the speeds are typed values, compared as such
   const string N = @"(-?[0-9]+(?:\.[0-9]+)?)";
   static readonly CultureInfo IC = CultureInfo.InvariantCulture;
 
   class Tools
   {
     public string Id, Hash, Status, Label, End;
-    public double Dia, Flute, Stick, Rpm, SpNo, SwNo, Bar, Cut, Kerf, NeedStick, NeedFlute;
+    public double Dia, Flute, Stick, Nut, Feed, Plunge, Rpm, Approach, SpNo, SwNo, Bar, Cut, Kerf, SawFeed, Retract, NeedStick, NeedFlute;
     public double[] Sp, Sw;
     public bool Complete { get { return End != null && Sp != null && Sw != null && !new[] { Dia, Flute, Stick, SpNo, SwNo, Bar, Cut, Kerf }.Any(double.IsNaN); } }
   }
 
-  private void RunScript(List<object> Data, object Tools, ref object Ok, ref object Info)
+  private void RunScript(List<object> Data, object Tools, List<object> Loads, ref object Ok, ref object Info)
   {
     Ok = false;
     string team = string.Join("\n", (Data ?? new List<object>()).Select(Txt).Where(s => s.Length > 0 && !Regex.IsMatch(s, "^(cell|op|task|PRC) ")));
@@ -68,10 +70,31 @@ public class Script_Instance : GH_ScriptInstance
       Tcp("chainsaw", t.Sw, h.Sw, block, warn);
       if (Math.Abs(t.Kerf - h.Kerf) > Tol)
         warn.Add("! kerf " + F(t.Kerf) + " mm in the team file, " + F(h.Kerf) + " mm here: the saw surfaces sit " + F(Math.Abs(t.Kerf - h.Kerf) / 2) + " mm off.");
+      // speeds: faster than this tool set allows blocks, slower only warns; rpm is set by hand at the first stop
+      var unread = new List<string>();
+      Speed("cutter feed", t.Feed, h.Feed, block, warn, unread);
+      Speed("plunge feed", t.Plunge, h.Plunge, block, warn, unread);
+      Speed("chainsaw feed", t.SawFeed, h.SawFeed, block, warn, unread);
+      Speed("chainsaw retract speed", t.Retract, h.Retract, block, warn, unread);
+      Speed("approach speed", t.Approach, h.Approach, block, warn, unread);
+      if (double.IsNaN(t.Rpm)) unread.Add("spindle rpm");
+      else if (Math.Abs(t.Rpm - h.Rpm) > 0.5)
+        warn.Add("! spindle " + F(t.Rpm) + " rpm in the team file, " + F(h.Rpm) + " rpm here: the program's first stop asks for " + F(t.Rpm)
+                 + " rpm. Set that only if this cutter takes it.");
+      if (double.IsNaN(t.Nut)) unread.Add("collet nut radius");
+      else if (t.Nut < h.Nut - Tol)
+        block.Add("collet nut radius " + F(t.Nut) + " mm in the team file, " + F(h.Nut) + " mm here: the team's depth check counted with the smaller"
+                  + " nut, so tilted cuts may bring this one into the wood. Let the team plan again with this tool set.");
+      if (unread.Count > 0)
+        note.Add("The team file names no " + string.Join(", ", unread) + ": it was saved with an older master, so " + (unread.Count == 1 ? "this was" : "these were")
+                 + " not compared.");
       if (t.Hash != h.Hash)
         note.Add("The team planned with tool set #" + t.Hash + " (" + t.Status + "), this cell has #" + h.Hash + " (" + h.Status + ")."
                  + (block.Count + warn.Count == 0 ? " The values checked here match." : ""));
     }
+    if ((Loads ?? new List<object>()).Select(Txt).Where(s => s.Length > 0).All(s => s.StartsWith("!")))
+      warn.Add("! Tool load: row 04 holds only comments, so the robot moves the tools as if they weighed 0.001 kg. Fill in the"
+               + " load of the controller's calibrated tools before the first run (README: before the first run).");
     if (h.Status != "measured") warn.Add("! The tool set here holds placeholder values: measure the TCPs, then press Save tool set in row 02.");
     Ok = block.Count == 0;
     var info = new List<string> { "Mount: " + (t.Label ?? h.Label) + (double.IsNaN(t.NeedStick) ? "" : ", sticking out at least " + F(t.NeedStick) + " mm")
@@ -81,6 +104,17 @@ public class Script_Instance : GH_ScriptInstance
     info.AddRange(note);
     info.Add(block.Count == 0 ? "Tools fit: Run (row 05) and the RAPID file (row 06) are free." : "Run and the RAPID file stay off until every BLOCKED line is solved.");
     Info = string.Join("\n", info);
+  }
+
+  static void Speed(string what, double team, double here, List<string> block, List<string> warn, List<string> unread)
+  {
+    if (double.IsNaN(team)) { unread.Add(what); return; }
+    if (double.IsNaN(here)) return;
+    if (team > here + SpeedTol)
+      block.Add(what + " " + F(team) + " mm/s in the team file, " + F(here) + " mm/s here: the program would run faster than this tool set allows."
+                + " Let the team pull the tool set and plan again.");
+    else if (team < here - SpeedTol)
+      warn.Add("! " + what + " " + F(team) + " mm/s in the team file, " + F(here) + " mm/s here: the program runs slower than this tool set allows.");
   }
 
   static void Tcp(string tool, double[] team, double[] here, List<string> block, List<string> warn)
@@ -103,8 +137,11 @@ public class Script_Instance : GH_ScriptInstance
     t.Stick = Find(cutter, @"\bstickout " + N + " mm");
     var e = Regex.Match(cutter, @"\b(flat|ball) end\b"); t.End = e.Success ? e.Groups[1].Value : null;
     var l = Regex.Match(cutter, @"\(([^()]*)\)\s*$"); t.Label = l.Success ? l.Groups[1].Value : null;
-    t.SpNo = Find(sp, "^spindle tool " + N); t.Sp = Xyz(sp); t.Rpm = Find(sp, N + " rpm");
+    t.Nut = Find(cutter, @"\bnut radius " + N + " mm");
+    t.Feed = Find(cutter, @"\bfeed " + N + " mm/s"); t.Plunge = Find(cutter, @"\bplunge " + N + " mm/s");
+    t.SpNo = Find(sp, "^spindle tool " + N); t.Sp = Xyz(sp); t.Rpm = Find(sp, N + " rpm"); t.Approach = Find(sp, @"\bapproach " + N + " mm/s");
     t.SwNo = Find(sw, "^chainsaw tool " + N); t.Sw = Xyz(sw);
+    t.SawFeed = Find(sw, @"\bfeed " + N + " mm/s"); t.Retract = Find(sw, @"\bretract " + N + " mm/s");
     t.Bar = Find(sw, @"\bbar " + N + " mm"); t.Cut = Find(sw, @"\bcutting length " + N + " mm"); t.Kerf = Find(sw, @"\bkerf " + N + " mm");
     t.NeedStick = Find(need, @"\bstickout " + N + " mm"); t.NeedFlute = Find(need, @"\bflute " + N + " mm");
     return t;

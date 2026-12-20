@@ -24,8 +24,9 @@ public class Script_Instance : GH_ScriptInstance
   {
     var info = new List<string>();
     string path = Text(File);
+    // the time of the file on this computer (unpacked or pulled), not when the team saved it
     if (System.IO.File.Exists(path))
-      info.Add("Team file " + System.IO.Path.GetFileName(path) + ", saved " + System.IO.File.GetLastWriteTime(path).ToString("dd.MM.yyyy HH:mm") + ".");
+      info.Add("Team file " + System.IO.Path.GetFileName(path) + ", file time on this computer " + System.IO.File.GetLastWriteTime(path).ToString("dd.MM.yyyy HH:mm") + ".");
     // the moves the controller runs: one Move instruction per line of the RAPID program
     int moves = Regex.Matches(string.Join("\n", (Rapid ?? new List<object>()).Select(Text)), @"^\s*Move(L|J|C|AbsJ)\b", RegexOptions.Multiline).Count;
     double time = Num(Text(Time));

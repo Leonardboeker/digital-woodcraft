@@ -205,7 +205,8 @@ public class Script_Instance : GH_ScriptInstance
   static Dictionary<string, object> Load(string file, List<string> err)
   {
     Dictionary<string, object> v = new Dictionary<string, object>();
-    if (!IOFile.Exists(file)) { err.Add("No tools/tool_set.json in this copy of the repo: press Pull tool set to fetch it from GitHub."); return v; }
+    if (!IOFile.Exists(file)) { err.Add("No tools/tool_set.json next to this file's folder: open the .gh from the unpacked repo folder (tools/ beside "
+                    + "grasshopper/), or press Pull tool set (master row 01, operator row 02)."); return v; }
     string raw = IOFile.ReadAllText(file);
     JsonObject o;
     try { o = JsonNode.Parse(raw) as JsonObject; } catch (Exception e) { err.Add("tools/tool_set.json is no valid JSON (" + e.Message + ")."); return v; }
