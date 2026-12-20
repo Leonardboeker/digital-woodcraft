@@ -108,11 +108,14 @@ You need Rhino 8 with Grasshopper and PRC 1.817 (Robots in Architecture) with a 
 
 ## The master script
 
-One row per operation, read from left to right. Blue groups are inputs, grey groups are the steps. The inputs sit in
-one column on the left, and every group has a heading and a short note on what it does. The C# components have
-their source in `scripts/`. The master has the small tool blocks (Pull Tool Set, Tool Value, Tool Lines), the NC reader,
-the team file save and the upload check. The operator has the team file pull, the same tool blocks with Spindle TCP,
-Chainsaw TCP and Save Tool Set, the tool check and the team file check. Everything else is native Grasshopper and PRC.
+One row per operation, read from left to right. Every operation has one colour, the same for its Rhino layer, its
+input group and its path in the viewport; the stock's group is brown, the other input groups are blue, the steps are
+grey. The inputs sit in one column on the left, and every group has a heading and a short note on what it does. The C#
+components have their source in `scripts/`. The master has the small tool blocks (Pull Tool Set, Tool Value, Tool
+Lines), the NC reader, the team file save (Cell Parts, Save Team File) and the upload check. The operator has the team
+file pull, the same tool blocks with Spindle TCP, Chainsaw TCP and Save Tool Set, the tool check and the team file
+check (Cell Parts, Team Cell, Team Operations). None of them has more than five inputs or outputs. Everything else is
+native Grasshopper and PRC.
 
 ![Master script canvas](docs/img/canvas_master.png)
 
@@ -123,10 +126,11 @@ Chainsaw TCP and Save Tool Set, the tool check and the team file check. Everythi
 - Every target plane lies on the wood with **Z pointing out of the material**.
 - Tool numbers come from the tool set: **1 = spindle, 2 = chainsaw** (RAPID `tool_1`, `tool_2`). The number is also
   the PRC tool name.
-- The program: home → stop ("Spindle: set 18000 rpm and start it", the rpm from the tool set) → joint move to a start
-  pose above the first path → the spindle paths in the order of 10 PROGRAM ORDER → home → stop ("spindle off, mount the
-  chainsaw, start it") → joint move to the chainsaw start pose → the saw cuts → home → message "program done". A part
-  with no paths is left out with its stop, so a program without saw cuts has no tool change.
+- The program: home → stop ("Spindle: set 18000 rpm and start it", the rpm from the tool set) → joint move to the
+  spindle start pose above the middle of the stock → the spindle paths in the order of 10 PROGRAM ORDER → home → stop
+  ("spindle off, mount the chainsaw, start it") → joint move to the chainsaw start pose → the saw cuts → home →
+  message "program done". A part with no paths is left out with its stop, so a program without saw cuts has no tool
+  change.
 - Every path enters and leaves through the safe plane (next section).
 
 ## Safe moves between cuts
@@ -139,8 +143,10 @@ All moves between two cuts are made in one place, so nobody has to think about t
   the tool axis.
 - **10 SAFE MOVES** puts every path, one by one, through PRC's Safe Plane component: down from the safe plane at
   the start of the path, up to it at the end. Between two paths the tool always crosses at safe height.
-- **10 START POSES:** the first move of each tool is a joint move (PTP) to a pose above its first path, with the arm in
-  front, elbow up and wrist not flipped (posture 000). A linear first move from home could swing the arm over its back.
+- **10 START POSES:** the first move of each tool is a joint move (PTP) to a pose on the safe plane above the middle of
+  the stock (the centre of its bounding box): the spindle pointing down, the chainsaw bar pointing away from the robot,
+  the arm in front, elbow up and wrist not flipped (posture 000). A linear first move from home could swing the arm over
+  its back. From there the tool goes to its first path through the safe plane.
 - **10 SIMULATION** runs the whole program, these moves included, against the stock, the table and the jig from
   10 CELL, with PRC's collision check on (programmed and interpolated positions). PRC checks the robot's own links;
   the tools are not part of its check. The chainsaw's sweep is checked on its own in 08 SAW CHECK.
@@ -246,7 +252,7 @@ scripts read that file: the cutter (diameter, flute length, stickout, nut radius
 rpm), the chainsaw (tool number, TCP, bar, cutting length, kerf), all feeds and speeds, and a mesh of each tool if
 there is one. Nobody types a tool value into a script.
 
-- **Master:** every row reads the values it uses, in its own blue input group: a yellow panel holds the key, the
+- **Master:** every row reads the values it uses, in its own input group: a yellow panel holds the key, the
   value's path in the file (`cutter.diameter`, `chainsaw.bar_length`, `spindle.tcp`), and the **Tool Value** block
   beside it shows the value. Every value in the file is checked: one missing or impossible value turns every Tool Value
   red, and nothing is planned. **Pull tool set** (row 01) fetches the newest file from GitHub; a different copy that was
@@ -286,11 +292,11 @@ each team needs a GitHub account that the repo owner adds as a collaborator.
     version from GitHub, so discard that change before you pull the repo.
   - **03 TOOL CHECK** compares the team's tools with the cell's tool set (row 02) and names the cutter to mount; a
     line starting with BLOCKED keeps the robot off (see [Tool set](#tool-set-one-file-for-all-tools)).
-    **03 TEAM FILE CHECK** lists the file's save time, the number of moves, the program time in this cell and the
-    team's strategy. A line starting with `!` needs a look: another PRC build, or a cell that differs by more than
-    5 mm. The team's cell is drawn in orange over yours,
-    and its operations in their layer colours, each layer with its name above it. **03 SHOW INPUT** lists the
-    operations: untick one to hide it. The check follows the file: after a new Pull it updates by itself.
+    In **03 TEAM FILE CHECK**, Team Cell lists the file's save time, the number of moves, the program time in this
+    cell and the team's strategy. A line starting with `!` needs a look: another PRC build, or a cell that differs by
+    more than 5 mm. The team's cell is drawn in orange over yours, and Team Operations draws its operations in their
+    layer colours, each layer with its name above it. **03 SHOW INPUT** lists the operations: untick one to hide it.
+    The check follows the file: after a new Pull it updates by itself.
   - Mount the cutter the tool check names, check 04 against the controller, and Valid must read `True`. Scrub the
     simulation.
 - **Operator, at the robot:**
@@ -501,7 +507,7 @@ stays past the far side.*
 | `nc/example_pocket.nc` | Example 3-axis G-code (a pocket in the example log) |
 | `tools/tool_set.json` | The course's tools: cutter, spindle, chainsaw, feeds and speeds, TCPs and meshes; read by both scripts (`tools/README.md`) |
 | `scripts/tool_value.cs`, `scripts/tool_pull.cs`, `scripts/tool_lines.cs`, `scripts/tool_tcp.cs`, `scripts/tool_save.cs` | Source of the tool blocks: Tool Value, Pull Tool Set, Tool Lines, Spindle TCP and Chainsaw TCP, Save Tool Set (`tools/README.md`) |
-| `scripts/tool_check.cs`, `scripts/nc_reader.cs`, `scripts/save_team_file.cs`, `scripts/pull_team_file.cs`, `scripts/team_cell.cs` | Source of the other C# components (tool check, NC import, team file save, pull and upload check, team file check) |
+| `scripts/tool_check.cs`, `scripts/nc_reader.cs`, `scripts/cell_parts.cs`, `scripts/save_team_file.cs`, `scripts/pull_team_file.cs`, `scripts/team_cell.cs`, `scripts/team_operations.cs` | Source of the other C# components (tool check, NC import, the cell for the team file, team file save, pull and upload check, team file check, the team's drawn operations) |
 | `exchange/` | Team programs as JSON, one file per team; what a file holds: `exchange/README.md` |
 | `viewer/` | Team file viewer for the browser (three.js) |
 | `jig/` | LJ1 log jig (designed, not built yet): Rhino model, DXFs for the CNC, ArUco markers, guide in `jig/README.md` |

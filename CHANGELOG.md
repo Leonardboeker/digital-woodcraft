@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.14.3 – 20 December 2026
+
+**The team file blocks: at most five inputs or outputs each**
+- Master, row 12: **Cell Parts** packs this cell, the stock, table and jig from Rhino, into one item. **Save Team
+  File** now has five inputs instead of seven: the team name, the program, the cell, the button and Valid. The team
+  file it writes is the same as in 0.14.2, and `exchange/example.json` is unchanged.
+- Operator, row 03: **Team Cell** reads the team file and checks it against this cell. It has five inputs: the file,
+  its data, the RAPID code, the time and the cell from Cell Parts (the same block as in the master). **Team
+  Operations** draws the operations the team drew, with their names; its inputs are the data and Show. Both write
+  into the Team file check panel. Before, one Team Cell block had eight inputs and six outputs. Team files from 0.11
+  and older still load.
+- New sources: `scripts/cell_parts.cs` and `scripts/team_operations.cs`. None of the course's own C# blocks has more
+  than five inputs or outputs now.
+
+**Canvas and README say the same**
+- Colours: every operation has one colour, the same for its Rhino layer, its input group and its path in the
+  viewport; the stock's group is brown, the other input groups are blue, the steps are grey. The READMEs said "blue
+  groups are inputs" and put every tool value in a blue group, the master canvas "blue groups are general settings".
+- Each tool's first move is a joint move to a pose on the safe plane above the middle of the stock, as the master
+  does it. The README said "above its first path".
+
+**Tested**
+- Master 30 cases, share 8, operator 30, design script to master: all pass.
+- The example's RAPID code is the same as in 0.14.2, and so is the team file the master saves for it. The old and the
+  new operator show the same check, cell and operations for the example, for `team_a.json` and for team files saved
+  with 0.11 and 0.9.
+
 ## 0.14.2 – 20 December 2026
 
 **Small tool blocks instead of one large Tool Set component**
@@ -22,7 +49,7 @@
 **Canvas**
 - Master, row 01: Pull tool set and the panel that names the tool set sit in 01 TOOL SET INPUT, and the slider wires
   no longer cross the 01 STRATEGY note.
-- Operator, row 02: the TCP blocks sit level with their panels, and no wire crosses a heading or a note.
+- Operator, row 02: the TCP blocks sit level with their panels, and no visible wire crosses a heading or a note.
 
 **Tested**
 - Master 30 cases, share 8, operator 30, design script to master: all pass. The new operator case changes the
