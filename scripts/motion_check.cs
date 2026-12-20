@@ -6,6 +6,7 @@
 // The tools are the stand-ins built from the tool set's sizes in 10 TOOLS (a mesh from the tool set is drawn, not tested),
 // one tool block after the other as the Safe Moves blocks give them. PRC gives a pose about every 10 mm of the tool tip;
 // where the tool turns, the check adds poses in between, so no point of the tool jumps more than 10 mm.
+// The wood tests need the stock as a closed mesh: one with its normals pointing in is turned round, an open one gives a !.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -75,7 +76,8 @@ public class Script_Instance : GH_ScriptInstance
       var parts = Tools.Branch(path).Select(Unwrap).OfType<Mesh>().ToList();
       if (parts.Count >= 2) tools.Add(MakeTool(parts[0], parts.Skip(1).ToList()));
     }
-    var stock = Joined(Cell != null && Cell.BranchCount > 0 ? Cell.Branch(Cell.Paths[0]) : null);
+    bool open;
+    var stock = Joined(Cell != null && Cell.BranchCount > 0 ? Cell.Branch(Cell.Paths[0]) : null, out open);
     var fixtures = Cell != null && Cell.BranchCount > 1 ? Cell.Branch(Cell.Paths[1]).Select(Unwrap).OfType<Mesh>().Where(m => m.IsValid).ToList() : new List<Mesh>();
     if (stock == null) { Stop(lines, "Motion check: no stock mesh (02 STOCK AS MESH)."); return; }
     if (tools.Count != blocks.Count)
@@ -165,6 +167,8 @@ public class Script_Instance : GH_ScriptInstance
     if (fixture.Count > 0)
       Stop(lines, string.Format("The {0} touches the table or the jig at {1} poses (red tags).", fixture.Tool, fixture.Count));
     else lines.Add("OK No tool touches the table or the jig");
+    if (open)
+      lines.Add("! The stock mesh is not closed: the wood and reachable-side tests may miss cuts. Close it (for example ShrinkWrap) before the run.");
     if (wood.Count > 0)
       Stop(lines, string.Format("The {0} comes closer than {1} mm to the wood at {2} poses (red tags): the cut is deeper than the cutter reaches, or the tool passes the log.", wood.Tool, WoodMargin, wood.Count));
     else lines.Add(string.Format("OK Only the cutter and the bar go into the wood; the rest of each tool stays {0} mm clear", WoodMargin));
@@ -214,11 +218,25 @@ public class Script_Instance : GH_ScriptInstance
     return t;
   }
 
-  static Mesh Joined(IEnumerable<object> items)
+  // the stock as one mesh, each closed piece with its normals pointing out (the wood tests count crossings by them);
+  // open: a piece has holes, so a ray or a point test may not see the wood
+  static Mesh Joined(IEnumerable<object> items, out bool open)
   {
+    open = false;
     if (items == null) return null;
     var m = new Mesh();
-    foreach (var g in items.Select(Unwrap).OfType<Mesh>()) m.Append(g);
+    foreach (var g in items.Select(Unwrap).OfType<Mesh>())
+      foreach (var piece in g.SplitDisjointPieces())  // copies: the input stays as Grasshopper shares it
+      {
+        if (!piece.IsClosed) open = true;
+        else
+        {
+          piece.UnifyNormals();  // the volume comes out negative when the faces point in (SolidOrientation can keep an old answer)
+          var vp = VolumeMassProperties.Compute(piece, true, false, false, false);
+          if (vp != null && vp.Volume < 0) piece.Flip(true, true, true);
+        }
+        m.Append(piece);
+      }
     if (m.Faces.Count == 0) return null;
     m.FaceNormals.ComputeFaceNormals();
     return m;

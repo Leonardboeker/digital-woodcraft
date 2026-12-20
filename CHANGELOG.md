@@ -1,5 +1,61 @@
 # Changelog
 
+## 0.16.2 – 20 December 2026
+
+**Master and operator: fixes after review**
+- The spindle's stand-in body, the shape PRC and 11 TOOL CLEARANCE test, takes its radius from the collet nut in the
+  tool set (`cutter.nut_radius`; 10 TOOLS, and row 02 of the operator) instead of a fixed 40 mm, so it follows a
+  changed tool set.
+- The wood tests of 11 TOOL CLEARANCE need the stock as a closed mesh. The Motion Check (`scripts/motion_check.cs`)
+  turns a closed mesh whose normals point inward (with one it read 0 mm of wood instead of 80 mm) and gives a `!` line
+  for an open one, such as a scan with holes: close it first, for example with ShrinkWrap.
+- 11 CHECK also counts the poses PRC marks as near a singularity, where the axes cannot keep the programmed speed: a
+  `!` line, as PRC itself only warns. The Motion Check tests A5 only at PRC's poses, and a turn on the spot gets few of
+  them: 8 in the example's 30° turn.
+- NC files cut no faster than the master: the NC Reader (`scripts/nc_reader.cs`) caps every G1/G2/G3 at the feed the
+  master uses (`cutter.feed` × Feed in 01 STRATEGY); a slower F stays. Before, a file with F6000 cut at 100 mm/s while
+  the tool set allows 20, and nothing warned. 11 STATUS counts the capped moves with a `!` line, which names the share
+  when Feed is below 100 %. A Merge in 09 NC INPUT brings the feed used (01 DERIVED) and the tool set's cutter feed to
+  the reader's Feed input.
+- A rapid move (G0) in an NC file is a STOP when it ends below the NC zero or passes through the log. With the zero on
+  the world origin, as in the example, a rapid through the top of the log got past every check, as long as the collet
+  nut stayed 10 mm out of the wood. The reader takes the stock mesh as a fifth input (Stock) and tests each rapid's tip
+  line; a straight retract up the NC Z axis is not tested, as the cutter has just cut its way down there. The lines
+  come from the reader's new output Status (5 inputs and 5 outputs: its unused `out` pin is hidden); the report panel
+  in 11 STATUS holds 18 lines now. `nc/example_pocket.nc` stays as it was: its F1200 is the cutter feed (20 mm/s), its
+  F300 the plunge (5 mm/s).
+
+**README**
+- Row 09 says how NC files are capped and checked, and that plunges run at the file's F: set them in the CAM, for
+  example F300 = 5 mm/s for the course cutter. The stand-in sentence and three rows of "What 11 CHECK tests" describe
+  the fixes; `tools/README.md` says what `cutter.nut_radius` and `cutter.feed` now also drive.
+- The table of 11 TOOL CLEARANCE says that any part of a tool touching the table or the jig is a STOP, the cutter
+  and the bar included, as the Motion Check tests them. Where a curve left out, an unread object or a red saw cut
+  stops the program, the README now names what shows it: Valid reads `False`. In the `DW_Design.gh` notes the
+  clamping choices carry their names from the canvas (*placeholder position on the jig*, *three probed points*),
+  and the joint table lists a lap or a mortise, not a tenon, as a pocket.
+- A new section, Limits of the checks, says what the checks do not cover: the cell as drawn with stand-in tool shapes,
+  no margin to the table and the jig, the real log, trusted team files, placeholder tools, the chainsaw, the poses
+  between tests, and that nothing has run on the robot yet. The intro, the fixed limits and the operator's table point
+  to it. The save gate is called Valid in 11 STATUS throughout (also in `exchange/README.md`), the button by its name,
+  **Save team file**, and the version line reads 0.16.2.
+- Row 09 asks for rapid moves above the log, as a CAM file that rapids down into a pocket it has already cleared gets
+  the STOP too. "Open questions" asks how wide the spindle housing is, as the checks test the spindle with the
+  collet nut's radius.
+- The winding row says the turn is counted from where each tool block starts, on purpose: the robot goes home between
+  the blocks, and the absolute angle of A4 and A6 is checked only against the end stops.
+
+**Tested**
+- The test battery: master 47 cases (39 before), share 9, operator 38, the single-log design script into the
+  master, and the privacy and word scans. All cases passed, and the scans found nothing.
+- New master cases: a collet nut radius of 60 mm in the tool set makes the spindle body 120 mm wide; the stock as a
+  mesh turned inside out gives the same lines as the closed mesh, and without its underside the `!` line for an open
+  mesh, Valid stays True; an NC file at F6000 runs its cutting moves at 20 mm/s (`v20` in the RAPID) with the `!` line;
+  the shipped example gives the OK line and no rapid line, and at Feed 50 % its 50 F1200 moves run at 10 mm/s (`v10`)
+  while its plunges stay at 5 mm/s (`v5`); a copy of it with one rapid 5 mm deep through the log is a STOP, Valid
+  False, and so is a G0 5 mm into the log in a file zeroed on its top. Without an NC file 11 STATUS has 16 lines, all
+  OK, with 0 poses near a singularity.
+
 ## 0.16.1 – 20 December 2026
 
 **Design script: status lines in the viewport (`grasshopper/DW_Design.gh`)**

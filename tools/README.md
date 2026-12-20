@@ -81,9 +81,9 @@ Lengths in mm, speeds in mm/s (PRC works in mm/s: mm/min ÷ 60). The first colum
 | `cutter.diameter` | cutting diameter; offsets, stepover and slot width come from it |
 | `cutter.flute_length` | cutting length of the flutes, at most the stickout: pocket, contour and slot depth at most this minus 2 mm |
 | `cutter.stickout` | from the tip to the collet nut: every cut's depth plus 10 mm at most this |
-| `cutter.nut_radius` | radius of the nut or spindle nose above the cutter: the room it needs beside an inclined slot or a tilted drill hole; the operator blocks a team file planned with a smaller one |
+| `cutter.nut_radius` | radius of the nut or spindle nose above the cutter: the room it needs beside an inclined slot or a tilted drill hole; the operator blocks a team file planned with a smaller one; it is also the radius of the spindle's stand-in body that PRC and 11 TOOL CLEARANCE test |
 | `cutter.end` | `flat` or `ball`; inclined slots are corrected for it |
-| `cutter.feed`, `cutter.plunge` | feed and plunge speed; teams can lower both in the master (Feed, 30 to 100 %); the operator blocks a team file with faster ones |
+| `cutter.feed`, `cutter.plunge` | feed and plunge speed; teams can lower both in the master (Feed, 30 to 100 %); the operator blocks a team file with faster ones; no cut of an NC file (09 NC READER) runs faster than the master's feed |
 | `chainsaw.tool_no` | the tool number the saw paths use (RAPID `tool_2` for 2) |
 | `chainsaw.tcp` | `[x, y, z]` from the flange centre to the lower edge of the bar nose, in the flange frame |
 | `chainsaw.bar_length` | the bar, from its nose back toward the robot; the master checks its sweep against table and jig |

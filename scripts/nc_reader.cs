@@ -2,7 +2,11 @@
 // A path saved on another computer is looked up by file name in the repo's nc/ folder, next to grasshopper/.
 // The planes keep the orientation of the NC zero plane, Z pointing out of the stock, so they work with the
 // course tools (TCP Z points from the tool tip back to the spindle). Speeds are mm/s: F is read as mm/min
-// (inch/min after G20) and divided by 60. G0 moves use the Rapid input.
+// (inch/min after G20) and divided by 60. G0 moves use the Rapid input. Feed gets the feed the master uses (01 DERIVED)
+// and the tool set's cutter feed: no G1/G2/G3 runs faster than the lower one, a faster F is capped, a slower one stays.
+// Status gives the lines for 11 STATUS: how many moves were capped, and a STOP for a G0 that ends below the NC zero or
+// passes through the stock (Stock input, the mesh 11 TOOL CLEARANCE tests). A straight retract up the NC Z axis is not
+// tested: the cutter has just cut its way down there.
 // An empty File Path switches the row off. Reads G0/G1/G2/G3 with I/J (arc centre, incremental unless
 // G90.1) or R, G17, G20/G21, G90/G91.
 // Arcs become chords of 1 mm. Unknown axes start at their first programmed value, so a first move
@@ -16,7 +20,9 @@ using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Grasshopper.Kernel;
+using Grasshopper.Kernel.Types;
 using Rhino.Geometry;
+using Rhino.Geometry.Intersect;
 
 public class Script_Instance : GH_ScriptInstance
 {
@@ -28,10 +34,10 @@ public class Script_Instance : GH_ScriptInstance
   // Dwell (G4), offsets (G10, G92) and machine moves (G28, G30, G53): their X/Y/Z are no move.
   static bool NoMove(int g) => g == 40 || g == 100 || g == 920 || g == 280 || g == 300 || g == 530;
 
-  private void RunScript(object File, object Origin, object Rapid,
-                         ref object Planes, ref object Speeds, ref object Preview, ref object Info)
+  private void RunScript(object File, object Origin, object Rapid, List<object> Feed, List<object> Stock,
+                         ref object Planes, ref object Speeds, ref object Preview, ref object Info, ref object Status)
   {
-    Planes = new List<Plane>(); Speeds = new List<double>();  // empty, not null, while the row is off
+    Planes = new List<Plane>(); Speeds = new List<double>(); Status = new List<string>();  // empty, not null, while the row is off
     string file = Convert.ToString(File) ?? "";
     string gh = this.Component?.OnPingDocument()?.FilePath;
     if (!System.IO.File.Exists(file) && file.Length > 0 && !string.IsNullOrEmpty(gh))
@@ -47,6 +53,10 @@ public class Script_Instance : GH_ScriptInstance
     if (Rapid != null)
       double.TryParse(Convert.ToString(Rapid, CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out rapid);
     if (rapid <= 0) rapid = 100.0;
+    // the master's feed (cutter.feed x the Feed share in 01 STRATEGY) and the tool set's cutter feed, mm/s
+    var feeds = (Feed ?? new List<object>()).Select(o => Number(Unwrap(o))).Where(f => f > 0).ToList();
+    double cap = feeds.Count > 0 ? feeds.Min() : 0, full = feeds.Count > 0 ? feeds.Max() : 0;
+    var logs = (Stock ?? new List<object>()).Select(o => Unwrap(o) as Mesh).Where(m => m != null && m.IsValid).ToList();
     if (Lines.Count == 0) { Info = "The NC file is empty."; return; }
 
     var text = Lines.SelectMany(l => (Convert.ToString(l) ?? "").Split('\n'))
@@ -84,7 +94,8 @@ public class Script_Instance : GH_ScriptInstance
     var spd = new List<double>();
     double scale = 1.0, feed = double.NaN;
     bool incremental = false, arcAbs = false, cycle = false;
-    int motion = 0, arcPlane = 17, moves = 0, arcs = 0;
+    int motion = 0, arcPlane = 17, moves = 0, arcs = 0, capped = 0, low = 0, through = 0;
+    double asked = 0;
     double? px = null, py = null, pz = null;
 
     void Add(Point3d p, double v)
@@ -148,7 +159,11 @@ public class Script_Instance : GH_ScriptInstance
       {
         if (double.IsNaN(feed)) { warnings.Add("No F before the first cut: 5 mm/s used."); v = 5.0; }
         else v = feed * scale / 60.0;
+        if (cap > 0 && v > cap + 1e-6) { capped++; asked = Math.Max(asked, v); v = cap; }
       }
+      else if (tz < -1e-6) low++;  // a rapid that ends below the NC zero
+      else if (!(Math.Abs(tx - sx) < 1e-6 && Math.Abs(ty - sy) < 1e-6 && tz > sz)
+               && Through(logs, origin.PointAt(sx, sy, sz), origin.PointAt(tx, ty, tz))) through++;
       if (first || motion < 2) { Add(end, v); continue; }
       if (arcPlane != 17) { warnings.Add("G18/G19 arcs are cut as straight lines."); Add(end, v); continue; }
 
@@ -194,8 +209,47 @@ public class Script_Instance : GH_ScriptInstance
     Speeds = spd;
     Preview = planes.Count > 1 ? new PolylineCurve(planes.Select(p => p.Origin)) : null;
     Info = string.Format(CultureInfo.InvariantCulture,
-      "{0} lines, {1} moves, {2} arcs -> {3} targets\npath {4:0} mm, about {5:0} s at the programmed speeds{6}",
-      text.Count, moves, arcs, planes.Count, len, time,
+      "{0} lines, {1} moves, {2} arcs -> {3} targets\npath {4:0} mm, about {5:0} s {6}{7}",
+      text.Count, moves, arcs, planes.Count, len, time, capped > 0 ? "with the speeds capped" : "at the programmed speeds",
       warnings.Count > 0 ? "\n" + string.Join("\n", warnings) : "");
+    var status = new List<string>();
+    var inv = CultureInfo.InvariantCulture;
+    // below 100 % in 01 STRATEGY the cap is the master's feed; at 100 % it is the tool set's cutter feed itself
+    string share = cap < full - 1e-6 ? string.Format(inv, "{0:0} % of the tool set's cutter feed", 100 * cap / full) : null;
+    string at = share == null ? string.Format(inv, "the tool set's cutter feed {0:0.#} mm/s", cap)
+                              : string.Format(inv, "the master's feed {0:0.#} mm/s ({1})", cap, share);
+    if (cap <= 0) status.Add("STOP NC file: the tool set gives no cutter feed, so its cutting speeds cannot be capped.");
+    else if (capped > 0)
+      status.Add(capped == 1 ? string.Format(inv, "! NC file: 1 move asks for {0:0.#} mm/s; capped at {1}", asked, at)
+                             : string.Format(inv, "! NC file: {0} moves ask for up to {1:0.#} mm/s; capped at {2}", capped, asked, at));
+    else status.Add(share == null ? string.Format(inv, "OK NC file: no move faster than the tool set's cutter feed ({0:0.#} mm/s)", cap)
+                                  : string.Format(inv, "OK NC file: no move faster than the master's feed ({0:0.#} mm/s, {1})", cap, share));
+    if (low > 0)
+      status.Add(low == 1 ? "STOP NC file: 1 rapid move (G0) ends below the NC zero, inside the material: change the file."
+                          : "STOP NC file: " + low + " rapid moves (G0) end below the NC zero, inside the material: change the file.");
+    if (through > 0)
+      status.Add(through == 1 ? "STOP NC file: 1 rapid move (G0) passes through the log: change the file."
+                              : "STOP NC file: " + through + " rapid moves (G0) pass through the log: change the file.");
+    Status = status;
+  }
+
+  // A rapid move's tip line crosses the stock, or starts or ends inside a closed piece of it; touching its surface is no crossing.
+  static bool Through(List<Mesh> logs, Point3d a, Point3d b)
+  {
+    foreach (var m in logs)
+    {
+      if (m.IsClosed && (m.IsPointInside(a, 0.01, true) || m.IsPointInside(b, 0.01, true))) return true;
+      if (a.DistanceTo(b) < 1e-6) continue;
+      var hits = Intersection.MeshLine(m, new Line(a, b));
+      if (hits != null && hits.Any(p => p.DistanceTo(a) > 0.01 && p.DistanceTo(b) > 0.01)) return true;
+    }
+    return false;
+  }
+
+  static object Unwrap(object o) { return o is IGH_Goo g ? g.ScriptVariable() : o; }
+  static double Number(object o)
+  {
+    double v;
+    return double.TryParse(Convert.ToString(o, CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0;
   }
 }

@@ -1,9 +1,9 @@
 # exchange
 
 One robot program per team, written by row **12 SHARE** of `grasshopper/DW_Master.gh`: type your team name and press
-Save. The script writes `exchange/<team>.json`, and only while 11 CHECK reads `True`. The file holds the PRC commands,
-the tool set the team planned with, what its cuts need from the cutter, the PRC build, the cell (stock, table and jig)
-the team planned on and the operations it drew.
+**Save team file**. The script writes `exchange/<team>.json`, and only while Valid in 11 STATUS reads `True`. The file
+holds the PRC commands, the tool set the team planned with, what its cuts need from the cutter, the PRC build, the cell
+(stock, table and jig) the team planned on and the operations it drew.
 
 - Upload only your own team file: on the repo's GitHub page open this folder, then **Add file → Upload files**.
   Then press **Check upload** in 12 SHARE: it says whether GitHub has exactly the file you saved. Nobody edits these
@@ -28,7 +28,7 @@ The file is the JSON of PRC's Serialize Commands. Its optional data block (`data
 | `cutter diameter 10 mm, flute 40 mm, stickout 100 mm, …` | The cutter of that tool set, then one line each starting `spindle tool 1, TCP …` and `chainsaw tool 2, TCP …` |
 | `step down 5 mm, stepover 4 mm, feed 100 %` | The team's strategy from 01 STRATEGY |
 | `cuts need stickout 93.1 mm, flute 22 mm` | What the team's deepest cuts need from the cutter (11 DEPTH CHECK); the Tool check blocks a cutter with less |
-| `valid True, time 999 s` | The result of 11 CHECK and the program time in the master |
+| `valid True, time 999 s` | Valid from 11 STATUS and the program time in the master |
 | `PRC 1.817.0.0` | The PRC build the team planned with |
 | `cell {"part": "Stock", "geometry": …, "view": …}` | One line per object on `DW::Stock`, `DW::Table` and `DW::Jig` |
 | `op {"layer": "DW::Pocket::depth 15", "color": [255, 127, 14], "geometry": …, "view": …}` | One line per drawn curve or saw surface that the rows cut |
