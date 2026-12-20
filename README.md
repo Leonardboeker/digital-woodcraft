@@ -1,7 +1,7 @@
 # Digital Woodcraft – robot scripts
 
 Grasshopper scripts for the IAAC seminar **MAA01 2026/27 · Digital Woodcraft – Adaptive Fabrication for Irregular
-Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.15, see [CHANGELOG.md](CHANGELOG.md).
+Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.15.1, see [CHANGELOG.md](CHANGELOG.md).
 
 You draw your cuts on the wood in Rhino, one layer per kind of cut. The master script turns them into PRC robot
 commands for the ABB IRB 6700. Every team sends its finished program through this repo to the one person at the robot.
@@ -361,6 +361,9 @@ at a time** onto the `DW::` layers, where `DW_Master.gh` reads it exactly as bef
 block; designing never reads a point cloud, but the fine scan travels with every placed copy.
 
 ![Design script canvas](docs/img/canvas_design.png)
+
+*Row 01 is switched off, so its wires show orange (no data), like every wire whose list is empty for the example.
+That is expected.*
 
 The script has four blocks, one row each, read top to bottom. Inside a row the data flows from left to right, and
 groups that work side by side stand one above the other. Blue groups hold what you set, each just before the group

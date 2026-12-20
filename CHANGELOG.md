@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.15.1 – 20 December 2026
+
+Polish only, no new features.
+
+**Design script canvas image**
+- In `docs/img/canvas_design.png` every caption sat on a grey box. The boxes were never in the file: Grasshopper draws
+  one over text that gets too small on the image, and the image was drawn at zoom 0.27. It is now drawn at 0.45 (the
+  smallest captions need at least 0.40), so the captions are plain text on the group colour, as on the master and
+  operator canvases. `DW_Design.gh` is unchanged.
+- README: a line under the image says that row 01 is switched off, so its wires show orange (no data), like every wire
+  whose list is empty for the example.
+
+**English view names in the Rhino files**
+- All five files in `rhino/`: the views are now called Perspective, Top, Front and Right, and their construction planes
+  Top, Front and Right (they were Perspektive, Drauf, Front and Rechts). Nothing else changed: objects and their ids,
+  layers, User Text, block definitions, geometry and cameras are the same, and so is every byte outside the settings
+  table, except the file length stored at the end.
+
+**Single-log design script**
+- `grasshopper/DW_Design_SingleLog.gh`: the document name stored in the file is now its own file name instead of
+  `DW_Design.gh`. Nothing else in the file changed.
+
+**Tested**
+- With the renamed Rhino files, the three example logs pushed one after the other into the 0.14.3 master: valid, no
+  red cut; L01 five spindle paths, L02 one, L03 one spindle path and one chainsaw cut. The pushed layers are the same
+  as in 0.15, to 0.0 mm.
+- Every renamed file opens in Rhino 8 without a message and shows the views Perspective, Top, Front and Right.
+- The tests of 0.14.3 still pass: master 30 cases, share 8, operator 30, and the single-log design script into the
+  master.
+
 ## 0.15 – 20 December 2026
 
 **Design script: logs as blocks, many logs in one assembly (`grasshopper/DW_Design.gh`)**
