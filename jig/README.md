@@ -1,129 +1,89 @@
-# LJ1 Log Jig v1: build and use guide
+# Log jig system
 
-Digital Woodcraft, IAAC MAA01 2026/27. **Status: design, not built or tested yet.**
+Digital Woodcraft, IAAC MAA01 2026/27. **Status 20.12.2026: designed and ready to cut; nothing has been cut, built or tested yet.** Loads are hand calculations; values marked **(A)** in `system/README.md` are assumptions.
 
-**The log jig system** grows from LJ1: one module, several inserts. A log turns and indexes between two lobed discs (LJ2) or between one disc and LJ1's V-cradle (hybrid LJ2H); LJ3 is the scan dock. The six sheets with machine files for the Raptor X-SL and a ShopBot, the assembly guide and the hardware list are in [`system/`](system/README.md).
+The jigs hold a log on the robot table so that the scan, Rhino and the robot share one coordinate system, the **jig frame**: six ArUco markers per module for the scan, three probe holes for the robot. Everything is 21 mm birch plywood from a CNC and bought standard hardware: no bearings, no turned or welded parts.
 
-The jig holds one log (Ø150–350 mm, 0.6–1.5 m long) in two V-cradles on a flat plywood base. Six ArUco markers and three probe holes tie the scan, Rhino and the robot to one coordinate system: the **jig frame**.
+![The same module three times: LJ1's V-cradles, LJ2 and LJ3](system/images/SYS_00_overview.png)
 
-![LJ1 with a sample log](images/LJ1_01_assembly_perspective.png)
+*The same module three times. Front left: LJ1's V-cradles. Front right: LJ2, the lobed disc dock in the robot cell. Back: LJ3, the scan and mounting station on trestles.*
 
-## Files
+## The parts of the system
 
-| File | What |
-|---|---|
-| `LJ1_log_jig_v1.3dm` | Rhino model, mm. Rhino world is the jig frame. Parts per layer, a sample log, the flat parts nested on two sheets, and an empty layer `DW::Scan` |
-| `DXF/parts/` | One DXF per part type, named `LJ1-<code>_<name>_x<qty>_T21.dxf` |
-| `DXF/sheets/` | The parts nested on two sheets, 2500 × 1250 |
-| `markers/LJ1_ArUco_markers_DICT_4X4_50_96mm_print-100pct.pdf` | Marker sheet. Print at 100 % |
-| `markers/LJ1_markers_jig_frame.csv` / `.json` | Marker centres and corners, probe points and pins, all in the jig frame |
-| `markers/3d_print/` | Marker tiles as STL pairs (white + black) |
-| `_build/build_log_jig.py` | Generator for the DXFs and marker files, if the sheet is not 21 mm |
-| `images/` | Rhino views of the model |
-
-## Jig frame
-
-- **Origin:** on the top face of the base, at its centre, midway between the two table pins. That is 42 mm above the table.
-- **Axes:** +X runs along the log, from pin A (round hole) to pin B (slot). +Z points up, and Y = Z × X. Units are mm.
-- **One frame for everything:** the 3dm, the DXF labels, the marker CSV and the probe points all use it.
-
-## 1. Cut the parts (CNC, 3-axis)
-
-Birch plywood 21 mm, two sheets of 2500 × 1250.
-
-![The parts nested on the two sheets](images/LJ1_07_flat_parts_sheets.png)
-
-| Part | Qty | Size |
+| Part | What it does | Where |
 |---|---|---|
-| BT base top layer: T-slots, 6 marker pockets, 3 probe holes | 1 | 1400 × 700 |
-| BB base bottom layer: channels for the bolt heads | 1 | 1400 × 700 |
-| CF cradle foot plate | 2 | 280 × 450 |
-| CV cradle V-plate, 90° V | 4 | 450 × 236 |
-| CE cradle end web | 4 | 142 × 236 |
-| W wedge | 8 | 200 × 40 |
+| **Module** | LJ1's base, 1400 × 700 × 42: T-slots for the inserts, six marker pockets, probe holes P1–P3, located by two pins in the robot table | Under every setup |
+| **LJ1** | Holds the log in two V-cradles under ratchet straps: one-sided work, cross-cuts on the overhang. The V-cradle part of the system | Robot cell |
+| **LJ2** | Turns the log between two lobed discs in 24 steps of 15°, locked by a pin, without a new scan after each turn | Robot cell |
+| **LJ2H** | Hybrid: one disc at end A, LJ1's V-cradle at end B; measure again after every turn | Robot cell |
+| **LJ3** | Station: mount the discs on the next log and scan it from all sides while the robot cuts | Outside the cell, on trestles |
+| **V-support** | Adjustable mid support for long logs and severing cuts | On any module |
 
-| DXF layer | Operation |
+Two modules joined by a splice plate take logs up to about 2.25 m between the discs.
+
+## What is where
+
+| Where | What |
 |---|---|
-| `1_DRILL_DIA4_DEPTH5` | Drill Ø4, 5 deep (probe holes) |
-| `2_POCKET_DEPTH5.0` | Pocket 5.0 deep from the sheet top (marker pockets) |
-| `3_INSIDE_THRU` | Inside contours, through |
-| `4_OUTSIDE_THRU` | Outside contours, through |
-| `0_INFO_NO_CUT` | Labels and marker IDs. Do not cut |
+| `LJ1_README.md` | LJ1's own build and use guide: jig frame, markers, assembly, scan registration, probing |
+| `LJ1_log_jig_v1.3dm`, `DXF/`, `markers/`, `_build/`, `images/` | LJ1 v1: Rhino model, DXFs for two sheets, marker sheet and tiles, generator, pictures |
+| `system/README.md` | The system in detail: every part, number, load check, risk and open question |
+| `system/guide/LJ_assembly_guide.pdf` | Assembly guide, A3, 19 pages: run order, files, cutting, glue-ups, assembly, set-up, use, checks |
+| `system/hardware_list.xlsx` | Bought parts per build stage with shop links in Spain; plywood, cutters and fixing screws |
+| `system/nesting/` | The six sheets (DXF, one RhinoCAM file, `nesting.json`) and the machine files: `cnc_raptor_xsl/` (`.nc`) and `cnc_shopbot/` (`.sbp`) |
+| `system/aruco_markers/` | Marker tiles as STEP files, face down: IDs 0–5, 10–15, 20–25, and 12 more for the optional posts |
+| `system/*.3dm` | Concept models: LJ2, LJ2 on two modules, LJ3, LJ2H |
+| `system/images/` | The Rhino pictures used in the READMEs and the guide |
+| `system/_build/` | The scripts that make all of the above |
 
-- **Measure the sheet first.** Slots and tenons are drawn for 21.0 mm, with 0.3 mm play per joint. For any other thickness, set `T` in `_build/build_log_jig.py` and run it again (Python with numpy, ezdxf, shapely, scipy, opencv-contrib-python < 5, reportlab, pypdfium2).
-- **Cutter:** Ø6 or smaller, because the inside corners have R3.1 dog-bones.
-- **Order:** drill, then pocket, then inside, then outside. Use tabs for the small parts (W, CE).
-- **BT:** cut it with the good face up; the pockets and probe holes are on its top face. Zero Z on the sheet top.
-- **Marker IDs:** write each ID next to its pocket (positions in the BT DXF, info layer).
+## Cutting
 
-## 2. Make the markers
+- **Which files:** for the system, cut the six sheets in `system/nesting/`. They hold every part, LJ1's included: module M1, two cradles, eight wedges. M1 differs from the LJ1 v1 files in three points: the bottom layer in two halves of 700 × 700, 12 dowels 8 × 40 that line up the layers, and probe holes Ø8 × 5 instead of Ø4. The LJ1 v1 DXFs in `DXF/` (two sheets, Ø6 cutter) stay for a jig on its own; a base cut from them works the same in the system.
+- **Material and tools:** six sheets of 2500 × 1250 × 21 birch plywood; one Ø8 compression end mill for everything, and a 90° V-bit for the ring numbers on sheet 6.
+- **Two programs per sheet, three on sheet 6:**
+  - **P1** the fixing holes; then the sheet is screwed to the spoilboard through them;
+  - **P2** holes, probe holes, pockets, inside profiles, the cut-outs cleared, the parts in the ring openings, the ring openings, and the outside profiles with tabs;
+  - **P3** (sheet 6 only) the ring numbers.
+- **Held by screws only:** every part hangs in tabs (3 mm of wood, 10 mm long), and every inside cut-out that would leave a loose piece wider than 1.5 mm is cleared through.
+- **Machines:** 13 G-code files (`.nc`) for the CNC-STEP Raptor X-SL and the same 13 programs for a ShopBot (`.sbp`, the same moves; the machine needs a cutting area of at least 2500 × 1250). About 6.6 h of cutting. The feeds in the files are starting values: set them at the machine or take them from the lab's tool library.
+- **Checked:** `system/_build/check_cnc.py` reads every file on its own (cuts, depths, tabs, holes, cleared cut-outs, screw clearance, order) and compares each `.sbp` with its `.nc`. No file has run on a machine yet.
+- **Test first:** cut sheets 5, 6 and 4 before sheets 1–3, and dry-fit one disc stand with its disc and lock pin.
 
-- **Dictionary:** `cv2.aruco.DICT_4X4_50`, IDs 0–5. The black square is 96.0 mm, the tile is 128 × 128 × 5.
-- **3D print (recommended):**
-  - load the `_white` and `_black` STL of one ID as one object with two parts, PLA white and black;
-  - the STLs lie face down; use 0.2 mm layers;
-  - check that the black square measures 96.0 mm.
-- **Fit:** the big corner radius fits one way only. Each tile goes into the pocket with its ID, with double-sided tape. Its face must sit flush with the base (z = 0).
-- **Paper instead:** print the PDF at 100 % and check the 100 mm bar. Glue it onto a 5 mm board cut to the tile outline (grey line).
+Run order and set-up: `system/nesting/cnc_raptor_xsl/README.md` and pages 5–6 of the guide.
 
-## 3. Hardware
+## Markers
 
-| Item | Qty |
-|---|---|
-| Steel dowels Ø20 (pin A) and Ø16 (pin B), set in the robot table 1200 apart, 30 mm proud | 1 + 1 |
-| Hex bolts M10 × 70 (DIN 933), each epoxied to a 40 × 18 × 4 steel slot plate | 8 |
-| Star knobs M10 with through thread, Ø40, plus Ø30 washers | 8 |
-| Threaded rods M16 × 180, with 2 nuts and 2 washers each | 4 |
-| Ratchet straps 35 mm, LC ≥ 1000 daN | 2 |
-| M12 bolts or clamps for the base (the table pattern is still open) | 4 |
-| PVA glue D3 | |
+ArUco `DICT_4X4_50`: a 96 mm black square on a 128 × 128 × 5 tile in a 5 mm pocket. One rounded corner (R13) lets a tile in one way only. IDs 0–5 sit on module M1 (as on LJ1), 10–15 on module M2, 20–25 on the station module; 6–9, 16–19 and 26–29 on the optional marker posts; 30–35 are reserved. Tiles to print in black and white: `system/aruco_markers/` (STEP, all IDs) or `markers/3d_print/` (STL, IDs 0–5); a paper sheet is in `markers/`. Registration and the scale check: `LJ1_README.md`, steps 4 and 5.
 
-## 4. Assemble
+## In the robot cell
 
-1. **Base:** glue BT onto BB, using two dowels in the pin holes to align them. Keep glue out of the slots, channels and holes, and press flat until dry.
-2. **Cradles (×2):** push both CE through one CV, slide on the second CV, then set the frame onto CF. Square it and glue it. Fit the M16 rods, firm but not tight.
-3. **Bolts:** from below, slide the 8 bolts with their plates into the BB channels, up through the BT slots. Put a washer and a knob on each.
-4. **Cradles on:** set each cradle over its 4 bolts, then fit the washers and knobs. Tighten them by hand only, never with a lever.
-5. **Table:** set the base onto the pins, round hole A at −X, and clamp it at the 4 holes.
+- **Jig frame:** origin on the top face of the module at its centre, +X along the log from pin A to pin B, +Z up.
+- **Probing:** touch P1 (−520, −330), P2 (520, −330) and P3 (−520, 330) with a pointed 90° spike. In module M1 (Ø8 holes) it stops 4.0 mm below the top face, in an LJ1 v1 base (Ø4 holes) 2.0 mm. The steps: `LJ1_README.md`, step 7 (w = 4.0 for M1).
+- **Turning (LJ2):** at index k the log has turned k × 15° about the disc axis, 340 mm above the module top. The master script has no index or jig frame input yet: see *Interface note for the master script* in `system/README.md`.
 
-The jig weighs about 38 kg: lift it with two people, using the hand holds.
+## Rebuilding
 
-## 5. Use, per log
+Rhino 8 and Python 3. Edit the design in `system/_build/jc_dock.py`, then run the chain in `system/_build/README.md`: the builders in Rhino make the models, `nest_sheets.py` the sheets, `check_cnc.py` checks the machine files, `hardware_list.py` writes the list, the capture scripts the pictures and `build_guide.py` the guide. The machine files come from a CAM program that is not part of this repository; `system/nesting/LJ_system_sheets_RhinoCAM.3dm` holds the sheets with one layer per operation, to make them again in RhinoCAM. For LJ1 v1 on a sheet that is not 21 mm: `_build/build_log_jig.py`.
 
-1. **Set the cradles.** Each cradle centre goes 215–405 mm from the jig centre (about 1/5 of the log length in from each end, away from the cuts). Shift the feet in y (±60) until the log sits in both Vs.
-2. **Fix the log.** Lay the straps under the rods first, then place the log. Put wedges where a flank does not touch, then ratchet both straps tight.
-3. **Scan.** The markers must stay visible. Seen from above, the log must stay within |y| ≤ 208 mm over the marker rows. You need at least 3 markers, from both rows.
-4. **Register.**
-   - Detect the markers in the images and get their 4 corners in 3D.
-   - Fit them rigidly (no scale) to the corners in `LJ1_markers_jig_frame.csv`, matched by ID and corner index.
-   - An RMS below 1 mm is good. Above 3 mm, a tile is swapped or misdetected.
-   - With photogrammetry (for example Metashape), enter the CSV corners as ground control points.
-5. **Check the scale.** The markers all lie in one plane, so heights can still come out scaled. In the registered scan:
-   - the tops of the V-plates must be at z = 236.0;
-   - each V-plate must be 450.0 wide.
+## Open questions
 
-   More than 1 mm off on the height, or 2 mm on the width, means the scan is scaled: scan again from more viewpoints.
-6. **Hand over.** Put the registered point cloud on the Rhino layer **`DW::Scan`** (mm, Rhino world = jig frame). The design script reads it there.
-7. **Find the jig on the robot.**
-   - Touch P1 (−520, −330), P2 (520, −330) and P3 (−520, 330) with a **pointed calibration spike** in the collet. Never use a flat end mill: its contact point is unclear. A 90° tip stops 2.0 mm below the top face.
-   - In Grasshopper: `Plane 3Pt` (P1, P2, P3) → `Point Oriented` (u 520, v 330, w 2.0) → `Plane Origin`. The result is the **Jig frame** plane in robot coordinates. The master script has no input for it yet (see Limits).
-   - Check: |P2 − P1| = 1040 ± 1, |P3 − P1| = 660 ± 1, and the angle at P1 is 90° ± 0.1°.
-8. **Cut.**
-   - **One joint, one setup:** finish every cut of a joint before the log is loosened or turned.
-   - After turning the log, scan and register again.
-   - Do not touch straps, knobs or wedges between scan and cut. If anything moves, scan again.
+Agreed on 20.12.: module M1 as described above; pins and clamp holes as drawn until the robot table is measured; logs over about 60 kg are lifted and turned by more people; the second set of wedges is left out for now; machine files for the Raptor X-SL and a ShopBot.
+
+Still open:
+
+1. Robot table: do one or two modules fit, and does the robot reach along 2.8 m?
+2. Log lengths and weights: how many over 2.3 m, over 60 kg, over 145 kg?
+3. ShopBot: which model, with a cutting area of at least 2500 × 1250?
+4. Raptor X-SL: what do M7 and M8 switch, and how thick is the spoilboard (for the screw length)?
+5. LJ3 takes logs up to 872 mm between the discs. Longer logs: a second station module, or mounting and scanning at LJ2 with the robot locked out?
+6. Hybrid (LJ2H) or LJ2 as the standard setup in the cell?
+7. Has a base already been cut from the LJ1 v1 files? It can serve as module M1, with the spike 2.0 mm deep instead of 4.0.
+
+More, with the numbers behind them: *Open questions* in `system/README.md`.
 
 ## Limits
 
-- **Saw loads are not proven.** The hand calculation gives about 7× margin for a chainsaw. But in an earlier IAAC thesis, a V-groove with ratchet straps held under milling, and then the work holding proved insufficient under a circular saw. Test the chainsaw on a scrap log first, re-tension the straps after the first cut, and cut only on the overhang (never between the cradles). Kickback is not covered.
+- **Saw loads are not proven.** Test the chainsaw on a scrap log first (see *Limits* in `LJ1_README.md`).
 - **Accuracy:** expect about ±2 mm between scan and cut.
-- **Logs** up to Ø350 × 1.5 m weigh up to about 145 kg green. Plan how to lift them in.
-- **Still open:** the robot table's hole pattern (pins and clamps) and the robot cell. The master script works in robot coordinates and has no jig frame input yet; until it has one, move the design onto the probed points with Orient3Pt (see the main README).
-
-## Background
-
-These rules come from N. Trouw, *Onodrim*, MRAC thesis, IAAC 2025/26, pp. 50–53 and 62–67:
-- a log strapped onto a horizontal bar moved 19.5 mm while milling, while a V-groove with straps held;
-- probing with a flat 12 mm bit was too vague, so a calibration spike replaced it;
-- the scans had a uniform scale error of about 0.7 %, probably from coplanar markers;
-- every repositioning broke the match between log and scan.
+- **Weight:** a green log of Ø350 × 1.5 m weighs about 130 kg (900 kg/m³); logs over 145 kg need a check first
+  ([system/README.md](system/README.md)). Plan how to lift it.

@@ -3,7 +3,7 @@
 // scripts/cell_parts.cs), the drawn operations (every curve and saw surface on the DW layers the rows read, with its
 // layer and colour) and the PRC build, so the robot operator sees the program on the same log and jig, and the browser
 // viewer can draw it without Rhino.
-// Only when 11 CHECK reads True. The folder is found from this .gh file: <repo>/grasshopper/DW_Master.gh -> <repo>/exchange/.
+// Only when Valid in 11 STATUS reads True. The folder is found from this .gh file: <repo>/grasshopper/DW_Master.gh -> <repo>/exchange/.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -35,8 +35,8 @@ public class Script_Instance : GH_ScriptInstance
     string dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(ghPath), "..", "exchange"));
     string file = System.IO.Path.Combine(dir, team + ".json");
     Path = file;
-    if (!(Valid is bool valid && valid)) { Info = "Not saved: 11 CHECK must read True first."; return; }
-    if (!(Save is bool save && save)) { Info = "Press Save to write " + file; return; }
+    if (!(Valid is bool valid && valid)) { Info = "Not saved: Valid in 11 STATUS must read True first."; return; }
+    if (!(Save is bool save && save)) { Info = "Press Save team file to write " + file; return; }
     string json = Convert.ToString(Json);
     if (string.IsNullOrEmpty(json)) { Info = "Nothing saved: there is no robot program yet."; return; }
     JsonNode root;

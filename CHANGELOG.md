@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.16.4 – 21 December 2026
+
+**A student path, and the docs split by role** (after a faculty review: what students do is learnable, but the
+documentation read as far harder than the student job)
+- `STUDENTS.md`: one page for the first sessions: the template, drawing on the layers, Valid = True, Save team file,
+  upload. The README now opens with a table that sends students there, the operator to the robot sections and the
+  teacher to a new section, Teaching with this repo.
+- Teaching with this repo: teach only the student path first, and leave `DW_Design.gh` and the NC import for later;
+  one live demo with `rhino/DW_Example.3dm`; the course uses one release instead of main. From this version on, each
+  version is a release on the repo's Releases page, and the Quick start and the student sheet download that.
+- `docs/live_demo.md`: the live demo step by step, with what the room sees (not rehearsed yet).
+- Two sessions, as the faculty suggested: the first teaches steps 1–3 of the student sheet (draw, check, the robot path
+  in the simulation), the second steps 4–5 (save, upload) with the push and pull between the teams and the robot.
+- `AGENTS.md`, a guide for AI assistants (Claude, ChatGPT, Copilot, Cursor and others): it asks who is asking, keeps a
+  student to the five steps of `STUDENTS.md` and says what an assistant must not touch. The details are in
+  `docs/agents-checks.md`, `docs/agents-reference.md` and `docs/agents-problems.md`; `CLAUDE.md` imports it for Claude
+  Code. The README's new section Working with an AI assistant says how to use it.
+- The master names its save gate as it is: "Not saved: Valid in 11 STATUS must read True first." and "Press Save team
+  file to write …" (`scripts/save_team_file.cs`), the same in the 12 SHARE caption and in HOW TO USE. Nothing else in
+  the master changed.
+
+**Log jig**
+- The log jig system, added on 20 December in `jig/system/`: LJ2 turns a log between two lobed discs in 15° steps,
+  LJ2H has one disc and one V-cradle, LJ3 is the station for mounting and scanning, a V-support carries long logs, and
+  two modules take logs up to about 2.25 m. Six sheets of 21 mm birch plywood with machine files for the CNC-STEP
+  Raptor X-SL and a ShopBot, an assembly guide and a hardware list. Designed and ready to cut, not built or tested.
+- `jig/README.md` is now the overview of that system and says what to cut: the six sheets, which hold LJ1's parts with
+  module M1 (probe holes Ø8, so the spike stops 4.0 mm deep). LJ1's own guide moved to `jig/LJ1_README.md`; the LJ1
+  v1 DXFs stay for a jig on its own.
+- The README's Log jig section describes the whole system.
+
+**Viewer**
+- **Download STL** saves what the view shows as one binary STL in mm, in the robot base frame: the log, table and
+  jig, and the ticked curves, saw surfaces and robot paths (as thin tubes). The log is the uncut one: the viewer
+  computes no material removal. three.js's STLExporter (MIT) sits with the other three.js files in `viewer/vendor/`.
+
+**Checks**
+- Limits of the checks names a gap: a pocket outline narrower than the cutter gets no path, and 11 STATUS does not
+  report it yet. The student sheet says to compare the paths with the outlines.
+
 ## 0.16.3 – 20 December 2026
 
 **README for readers new to the course** (no change to the scripts)

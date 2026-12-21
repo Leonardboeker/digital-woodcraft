@@ -41,6 +41,7 @@
   td.n, th.n { text-align: right; white-space: nowrap; }
   .sw { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; }
   .sub { color: var(--grey); font-size: 11.5px; }
+  #stl { padding: 6px 14px; font: inherit; border: 1px solid var(--ink); background: var(--white); cursor: pointer; }
   #time { grid-area: time; display: grid; grid-template-columns: 52px 128px 1fr; align-items: center; gap: 12px; padding: 0 18px; background: var(--white); border-top: 1px solid var(--rule); }
   #play { width: 40px; height: 40px; border: 1px solid var(--ink); background: var(--white); font-size: 15px; cursor: pointer; }
   #clock { font-variant-numeric: tabular-nums; }
@@ -74,6 +75,10 @@
   <div id="help">Drag to turn · right-drag to move · wheel to zoom</div>
 </main>
 <aside id="side">
+  <section>
+    <button id="stl">Download STL</button>
+    <p class="say">The log, table, jig and what is ticked below, as one mesh in mm. The log is not cut: the viewer computes no material removal.</p>
+  </section>
   <section id="s-team"><h2>Team</h2></section>
   <section id="s-ops"><h2>Operations</h2>
     <div id="shows"><label><input type="checkbox" id="show-drawn" checked> drawn curves</label><label><input type="checkbox" id="show-paths" checked> robot paths</label></div>

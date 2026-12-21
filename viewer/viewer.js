@@ -4,6 +4,7 @@
 // URL: ?team=example  &src=owner/repo (read the file from that GitHub repository, branch main)  &t=0..1  &cam=x,y,z,tx,ty,tz
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
+import { STLExporter } from './vendor/STLExporter.js';
 
 const Q = new URLSearchParams(location.search);
 const TEAM = (Q.get('team') || 'example').replace(/[^\w-]/g, '');   // a file name in exchange/, nothing else
@@ -247,6 +248,7 @@ async function main() {
       : new THREE.MeshStandardMaterial({ color: srgb(part === 'Jig' ? [150, 150, 146] : [196, 196, 192]), roughness: 0.85 });
     const m = new THREE.Mesh(g, mat);
     if (part === 'Stock') m.renderOrder = 2;
+    m.userData.stl = true;
     world.add(m, new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({ color: srgb(part === 'Stock' ? [140, 108, 70] : [95, 95, 92]) })));
     box.expandByObject(m);
   }
@@ -294,6 +296,7 @@ async function main() {
     }
     if (rb.isEmpty() && r.pathGroup.children.length) rb.setFromObject(r.pathGroup);
     if (!rb.isEmpty() && r.name !== 'Moves') tag(r.name.replace('_', ' '), new THREE.Vector3((rb.min.x + rb.max.x) / 2, (rb.min.y + rb.max.y) / 2, rb.max.z + 60));
+    for (const g of [r.drawnGroup, r.pathGroup]) g.traverse(o => { o.userData.stl = true; });
     world.add(r.drawnGroup, r.pathGroup);
     if (box.isEmpty() && !rb.isEmpty()) box.union(rb);
   }
@@ -343,6 +346,23 @@ async function main() {
     render();
   };
   $('show-drawn').onchange = $('show-paths').onchange = show;
+  // download what the view shows as one binary STL (mm, robot base frame): the cell and the ticked curves, saw
+  // surfaces and paths. The stand-in tool, the base marker, the joint rings and the labels stay out.
+  $('stl').onclick = () => {
+    const out = new THREE.Group();
+    world.traverseVisible(o => {
+      if (!o.isMesh || !o.userData.stl) return;
+      const m = new THREE.Mesh(o.geometry);
+      m.matrixAutoUpdate = false;
+      m.matrix.copy(o.matrixWorld);
+      out.add(m);
+    });
+    if (!out.children.length) return;
+    out.updateMatrixWorld(true);
+    const url = URL.createObjectURL(new Blob([new STLExporter().parse(out, { binary: true })], { type: 'model/stl' }));
+    el('a', { href: url, download: TEAM + '_view.stl' }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
 
   const lin = tasks.reduce((n, t) => n + (t.targets ? t.targets.filter(x => x.p && !x.ptp).length : 0), 0);
   const jnt = tasks.reduce((n, t) => n + (t.targets ? t.targets.filter(x => !x.p || x.ptp).length : 0), 0);
@@ -483,7 +503,7 @@ async function main() {
   window.addEventListener('resize', render);
   show();
   setTime(t);
-  window.dw = { setTime, camera, controls, render, total, rows: sorted };
+  window.dw = { setTime, camera, controls, render, total, rows: sorted, world };
   window.__ready = true;
 }
 

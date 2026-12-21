@@ -1,20 +1,30 @@
 # Digital Woodcraft – robot scripts
 
 Grasshopper scripts for the IAAC seminar **MAA01 2026/27 · Digital Woodcraft – Adaptive Fabrication for Irregular
-Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.16.3, see [CHANGELOG.md](CHANGELOG.md).
+Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.16.4, see [CHANGELOG.md](CHANGELOG.md).
 
 You draw your cuts on the wood in Rhino, one layer per kind of cut. The master script turns them into PRC robot
 commands for the ABB IRB 6700. Every team sends its finished program through this repo to the one person at the robot.
-Words such as TCP, RAPID or kerf are explained at the end, in [Words used here](#words-used-here).
+
+| You are | Start with |
+|---|---|
+| A student | [STUDENTS.md](STUDENTS.md): one page. Steps 1–3 are the first session, steps 4–5 (sharing) the second. |
+| The operator at the robot | [Many laptops, one robot](#many-laptops-one-robot), then [Tool set](#tool-set-one-file-for-all-tools) and [IAAC tools](#iaac-tools--placeholders-until-measured) |
+| A teacher | [Teaching with this repo](#teaching-with-this-repo): the first sessions, one live demo, a fixed version for the course |
+| An AI assistant | [AGENTS.md](AGENTS.md), its guide to this repo |
+
+The rest of this README explains how the scripts work and what they check. Words such as TCP, RAPID or kerf are
+explained at the end, in [Words used here](#words-used-here).
 
 ![From the log on the jig to the robot, in six steps](docs/img/overview.png)
 
 ## How it fits together
 
-1. **Hold the log.** The LJ1 jig in `jig/` holds one log. Its ArUco markers and probe points are meant to give the
-   scan, Rhino and the robot one shared coordinate system, the jig frame. Designed, not built yet; the scan is
-   registered outside these scripts, and the master does not take the jig frame yet (see [Log jig](#log-jig-jig)).
-2. **Design an assembly of logs** (optional). `DW_Design.gh` keeps each scanned log as a Rhino block. You place the
+1. **Hold the log.** A jig from `jig/` holds it: LJ1's V-cradles, or LJ2's lobed discs, which turn the log in 15°
+   steps. Their ArUco markers and probe points are meant to give the scan, Rhino and the robot one shared coordinate
+   system, the jig frame. Designed, not built yet; the scan is registered outside these scripts, and the master does
+   not take the jig frame yet (see [Log jig](#log-jig-jig)).
+2. **Design an assembly of logs** (optional, later in the course). `DW_Design.gh` keeps each scanned log as a Rhino block. You place the
    blocks, draw the joints between them in Rhino and push one log at a time onto the `DW::` layers, with its scan
    mesh on `DW::Stock`. It is a proposal made together with Claude, tested on synthetic logs so far, see
    [below](#dw_designgh--a-proposal).
@@ -100,10 +110,12 @@ so one file can hold pockets of several depths.
 
 ## Quick start for teams
 
-You need Rhino 8 with Grasshopper and PRC 1.817 (Robots in Architecture) with a licence. Git is not needed. For the
-upload in step 8 each team needs a GitHub account that the repo owner has added as a collaborator.
+Teams start with [STUDENTS.md](STUDENTS.md). This longer list, for later, adds the tool set, the strategy and the
+program order. You need Rhino 8 with Grasshopper and PRC 1.817 (Robots in Architecture) with a licence. Git is not
+needed. For the upload in step 8 each team needs a GitHub account that the repo owner has added as a collaborator.
 
-1. Get the repo: on its GitHub page, **Code → Download ZIP**, and unpack it (or clone it with GitHub Desktop).
+1. Get the course version: on the repo's GitHub page open **Releases**, take the version your teacher names, download
+   **Source code (zip)** and unpack it ([a fixed version for the course](#teaching-with-this-repo)).
 2. Open `rhino/DW_Template.3dm` and save it under your team name (File → Save As). It holds the `DW::` layers and the
    cell: the robot table and the jig, placeholders until the real cell is measured. Then open
    `grasshopper/DW_Master.gh`.
@@ -122,9 +134,49 @@ upload in step 8 each team needs a GitHub account that the repo owner has added 
 7. In **12 SHARE** type your team name and press **Save team file**. This writes `exchange/<team>.json` ("Team A"
    becomes `team_a.json`), and only while Valid in 11 STATUS reads `True`. The script finds that folder from the .gh
    file, so keep `DW_Master.gh` in `grasshopper/`.
-8. Upload it: on the repo's GitHub page open `exchange/`, then **Add file → Upload files**, drop your team file and
-   press Commit changes. Uploading needs write access: the repo owner adds each team's GitHub account as a collaborator.
+8. Upload it: on the repo's GitHub page open `exchange/`, then **Add file → Upload files**, drop your team file,
+   keep Commit directly to the main branch (a new branch or a pull request is not read) and press Commit changes.
+   Uploading needs write access: the repo owner adds each team's GitHub account as a collaborator.
    Then press **Check upload** in 12 SHARE: it says whether GitHub has exactly the file you saved.
+
+## Teaching with this repo
+
+What the students do is short: draw on the layers in Rhino, read Valid, save, upload. The master does the rest, and
+the sections after this one explain how. They are for the operator at the robot and the teacher.
+
+**Two sessions.** The first teaches steps 1–3 of [STUDENTS.md](STUDENTS.md): draw on the layers, read Valid, watch
+the robot path in the simulation. The second, about 30 to 60 minutes, adds steps 4–5 and the push and pull between the
+teams and the robot: save the team file, upload it, and the operator runs it. Leave `DW_Design.gh` and the NC import
+(row 09) out until the teams have that path working: both are optional, and the master runs without them.
+
+**One live demo**, with `rhino/DW_Example.3dm` and `DW_Master.gh`. In the first session: Valid reads `True`; a
+pocket outline moved off the log makes it `False`, and undo makes it `True` again; a pocket drawn too deep stops it;
+the robot path in the simulation. In the second: Save team file, the upload page without committing, the viewer. Step
+by step, with what the room sees: [docs/live_demo.md](docs/live_demo.md). Nobody has run it in this order yet:
+rehearse it once.
+
+**A fixed version for the course.** main keeps changing; the course should not. Each version of the repo is also a
+release on its GitHub page (Releases, for example `v0.16.4`).
+- Before the first session, name one release. Students and the operator download that one (Source code, zip), so
+  every laptop and the robot run the same scripts.
+- Uploads, **Pull tool set** and **Pull from GitHub** still go through main, whatever version was downloaded: the
+  measured tool set and the team files reach everyone. So during the course change the tool set's values, not its
+  format.
+- A fix during the course becomes a new release: announce it, and everyone downloads it again.
+
+## Working with an AI assistant
+
+You may point an AI assistant (Claude, ChatGPT, Copilot, Cursor and others) at this repo. [`AGENTS.md`](AGENTS.md) is
+its guide: it asks who you are, keeps a student to the five steps of [STUDENTS.md](STUDENTS.md) and says what an
+assistant must not touch. Tools that follow the `AGENTS.md` convention, such as Codex and Cursor, read it on their
+own; Claude Code reads [`CLAUDE.md`](CLAUDE.md), one line that imports it; in a chat app, say "read AGENTS.md first".
+Optional: with an MCP server an assistant can read your open Rhino file and draw in it ([how to install
+one](docs/agents-reference.md#mcp-servers-for-a-live-rhino)). An assistant never says that a program is safe: the
+operator checks again at the robot, then cuts.
+
+---
+
+*From here on: how the scripts work and what they check. Students do not need it for the first sessions.*
 
 ## The master script
 
@@ -260,7 +312,7 @@ safety system, and they see only what is in the files:
 - **No margin to the table and the jig.** 11 TOOL CLEARANCE keeps the tools 10 mm from the wood, but at the table and
   the jig only touching is a STOP: a tool that passes them 1 mm away is not flagged.
 - **The real log.** Nothing checks that the log on the table sits where the model says. The operator looks before
-  every run; the jig meant to fix this is designed, not built.
+  every run; the jigs meant to fix this are designed, not built.
 - **Team files are trusted.** The operator file runs PRC's simulation and the tool check again in its own cell, but
   takes the depth, wrist, wood and saw checks from the team file. Nothing proves that the team's master was unchanged.
 - **Placeholder tools.** Until the tools are measured, their sizes and TCPs are placeholders and their loads 0.001 kg.
@@ -272,6 +324,9 @@ safety system, and they see only what is in the files:
 - **Between the tested poses.** The tool shapes are tested so that no point of a tool moves more than 10 mm between
   two tests (`Step`). The wrist (A5, the winding, the end stops) is read only at PRC's own poses, which are few in a
   turn on the spot: 8 in the example's 30° turn.
+- **Pockets narrower than the cutter.** A pocket outline whose middle lies closer to its edge than the cutter radius,
+  a slit narrower than the cutter for example, gets no path and no message. Compare the pocket paths in the viewport
+  with your outlines before you save.
 - **Not on the robot yet.** Everything here has run in PRC's simulation only. The first runs follow the cell's own
   safety rules: the fence and the emergency stops, a dry run in the air, a low override and the hand on the enabling
   device.
@@ -322,8 +377,9 @@ For a flat end mill the tool set says `"end": "flat"`: row 07 then tilts about t
 
 ![08 SAW CHECK](docs/img/row08_saw_check.png)
 
-**09 NC file.** A 3-axis G-code file, read by the C# component in row 09 (`scripts/nc_reader.cs`). The file path in
-09 NC INPUT is empty by default, so the program has no NC part; pick `nc/example_pocket.nc` there to try it.
+**09 NC file** (optional, not for the first sessions). A 3-axis G-code file, read by the C# component in row 09
+(`scripts/nc_reader.cs`). The file path in 09 NC INPUT is empty by default, so the program has no NC part; pick
+`nc/example_pocket.nc` there to try it.
 - G0/G1/G2/G3 with I/J or R, G17, G20/G21, G90/G91. F is read as mm/min and divided by 60. Arcs become 1 mm chords and
   the path blends with `z1`. An arc that ends on its start point (CAM output rounded to 0.01 mm) is a full circle.
 - No cut runs faster than the feed the master uses (`cutter.feed` × Feed in 01 STRATEGY): a faster F is capped and
@@ -422,9 +478,9 @@ either end is dropped ("Team A" becomes `team_a.json`). Anyone can download the 
 each team needs a GitHub account that the repo owner adds as a collaborator. The repo is public, so anyone can read
 the team files: keep names and anything private out of team names and layer names.
 
-- **Teams:** download the repo → work in `DW_Master.gh` → Save in row 12 → upload the team file → Check upload in
+- **Teams:** download the course version → work in `DW_Master.gh` → Save in row 12 → upload the team file → Check upload in
   row 12 (Quick start, step 8).
-- **Operator, in Grasshopper:** download the repo once → open the cell's Rhino file, with the real table and jig and
+- **Operator, in Grasshopper:** download the course version once → open the cell's Rhino file, with the real table and jig and
   the log on `DW::Stock` → open `DW_Robot_Operator.gh` → type the team's name in 01, as the team typed it in the
   master, and press **Pull from GitHub**.
   - Pull fetches `exchange/<team>.json` from the newest version of the repo on GitHub into your `exchange/` folder.
@@ -499,9 +555,14 @@ Tick operations on and off in the list on the right; drag to turn the view, righ
 
 - **Online:** the link in the About box, top right on the repo's GitHub page, opens the viewer on the example. Pick
   another team in the list at the top: it shows every file in `exchange/`, a minute or two after the upload.
-- **On your laptop:** in the repo folder run `python -m http.server 8000`, then open
-  http://localhost:8000/viewer/?team=example. Opening `index.html` straight from the folder does not work: browsers
+- **On your laptop:** in the repo folder run `python -m http.server 8000 --bind 127.0.0.1`,
+  then open http://127.0.0.1:8000/viewer/?team=example. Opening `index.html` straight from the folder does not work: browsers
   load its modules only from a server.
+
+**Download STL** (top of the side panel) saves what the view shows as one binary STL in mm, in the robot base frame.
+The log in it is not cut: the viewer computes no material removal, so it is the log the team planned with, at most
+5,000 triangles per object. With it come the table and the jig, and the ticked curves, saw surfaces and robot paths
+(the paths as thin tubes). Untick the drawn curves and the robot paths to get the log, table and jig alone.
 
 It reads only the team file, so it shows what was uploaded, not the robot: no reach, no collisions, and the time is a
 lower bound (linear moves at their programmed speed, no acceleration, no joint moves). The simulation in PRC, at the
@@ -515,7 +576,7 @@ workshop; the viewer contains no code from it.
 
 **An idea, not a fixed part of the seminar:** a proposal made together with Claude (an AI assistant), to show how
 scanned logs could become an assembly and then robot cuts. Use it, change it or leave it out: the master does not
-depend on it.
+depend on it. Not for the first sessions ([Teaching with this repo](#teaching-with-this-repo)).
 
 You place your logs as blocks in an assembly, draw the joints between them on the `ASM::` layers, and push **one log
 at a time** onto the `DW::` layers, where `DW_Master.gh` reads it exactly as before. Every log is reduced once to a
@@ -625,25 +686,33 @@ The earlier single-log proposal is kept as `grasshopper/DW_Design_SingleLog.gh` 
 
 ## Log jig (`jig/`)
 
-LJ1 holds one log (Ø150–350 mm, 0.6–1.5 m long) in two V-cradles on a plywood base. **Design, not built or tested
-yet.** Parts, CNC files, markers, assembly and use: [`jig/README.md`](jig/README.md).
+A small system of plywood jigs on one base module (1400 × 700, the base of LJ1): **LJ1** holds a log in two
+V-cradles, **LJ2** turns it between two lobed discs in 24 steps of 15°, **LJ2H** uses one disc and one V-cradle, and
+**LJ3** is the station where the discs go onto the next log and it is scanned. A V-support carries long logs in the
+middle, and two modules take logs up to about 2.25 m between the discs. **Designed and ready to cut; not cut, built
+or tested yet.** Overview, cutting and open questions: [`jig/README.md`](jig/README.md). LJ1's build and use guide:
+[`jig/LJ1_README.md`](jig/LJ1_README.md). Each part in detail, the assembly guide and the hardware list:
+`jig/system/`.
 
 <p>
-  <img src="jig/images/LJ1_01_assembly_perspective.png" width="48%" alt="LJ1 log jig with a sample log, held by two V-cradles and two straps">
+  <img src="jig/system/images/SYS_00_overview.png" width="48%" alt="The same module three times: LJ1's two V-cradles, LJ2's disc stands with a log, and LJ3 on trestles">
   <img src="jig/images/LJ1_03_empty_jig_markers_frame.png" width="48%" alt="The empty jig with its six ArUco markers, the probe points P1 to P3 and the jig frame">
 </p>
 
 How it ties into the scripts:
-- **Scan:** the six ArUco markers sit at known positions in the jig frame. Fitting them (outside these scripts, in
-  your scan or photogrammetry software, see `jig/README.md` step 4) puts the scan into that frame, and the registered
-  cloud goes onto `DW::Scan`, where row 01 of `DW_Design.gh` turns it into a log block.
+- **Scan:** the six ArUco markers of a module sit at known positions in the jig frame. Fitting them (outside these
+  scripts, in your scan or photogrammetry software, see `jig/LJ1_README.md` step 4) puts the scan into that frame,
+  and the registered cloud goes onto `DW::Scan`, where row 01 of `DW_Design.gh` turns it into a log block.
 - **Robot:** touching the probe holes P1, P2 and P3 with a pointed calibration spike gives the jig frame in robot
-  coordinates. A 90° spike stops **2.0 mm below the top face** of the base, in the Ø4 hole.
-- **CNC:** the plywood parts are cut on a 3-axis CNC from two sheets of 21 mm birch plywood (DXFs in `jig/DXF/`).
-- **Cell:** draw the cradles and straps on `DW::Jig` and the robot table on `DW::Table`, so the collision check and the
-  saw check see them.
+  coordinates. A 90° spike stops **4.0 mm below the top face** in the Ø8 holes of module M1 (cut from the system's
+  sheets), and 2.0 mm below it in the Ø4 holes of a base cut from the LJ1 v1 DXFs.
+- **Turning:** on LJ2 the log turns about the disc axis, 340 mm above the module top; at index k it has turned
+  k × 15°. The master has no index input yet (*Interface note for the master script* in `jig/system/README.md`).
+- **CNC:** six sheets of 21 mm birch plywood and one Ø8 end mill: G-code for the CNC-STEP Raptor X-SL and the same
+  programs for a ShopBot, in `jig/system/nesting/`. LJ1 alone can still be cut from its two sheets in `jig/DXF/`.
+- **Cell:** draw the jig on `DW::Jig` and the robot table on `DW::Table`, so the collision and saw checks see them.
 
-![The jig parts nested on two sheets of 2500 × 1250 plywood](jig/images/LJ1_07_flat_parts_sheets.png)
+![The six sheets of the system, 2500 × 1250, with LJ1's parts on them](jig/system/images/NEST_00_all_sheets.png)
 
 **Still open: jig frame and robot coordinates.**
 - The jig and the scan work in the jig frame (Rhino world = jig frame, log along X). The master works in robot
@@ -652,8 +721,8 @@ How it ties into the scripts:
   *three probed points*), so what it pushes is already in robot coordinates. For geometry drawn in the jig frame, and
   for `DW_Design_SingleLog.gh` (set its *Far side direction* to the jig's Y axis that points away from the robot):
   before running the master, move the stock and the pushed geometry with Orient3Pt from P1, P2, P3 of the jig model
-  onto the same points probed on the robot (`jig/README.md`, step 7). Take P1 to P3 in the model 2.0 mm below the top
-  face as well, where the spike stops, or everything lands 2 mm low.
+  onto the same points probed on the robot (`jig/LJ1_README.md`, step 7). Take P1 to P3 in the model where the spike
+  stops as well (4.0 mm below the top face in M1, 2.0 mm in an LJ1 v1 base), or everything lands that much low.
 - The same three points could define a work object on the controller (origin P1, X toward P2, Y toward P3), so the
   program runs in the jig frame. The master writes all targets in the robot base frame for now.
 
@@ -698,6 +767,10 @@ stays past the far side.*
 
 | Path | What it is |
 |---|---|
+| `STUDENTS.md` | The student sheet: the five steps of the first sessions, on one page |
+| `AGENTS.md`, `CLAUDE.md` | The guide for AI assistants; `CLAUDE.md` is one line that imports it for Claude Code |
+| `docs/agents-checks.md`, `docs/agents-reference.md`, `docs/agents-problems.md` | The guide's details: what each check means, names and files, common problems |
+| `docs/live_demo.md` | The live demo for the first session, step by step |
 | `grasshopper/DW_Master.gh` | The script each team uses: one row per operation, program order, simulation, check, save |
 | `grasshopper/DW_Robot_Operator.gh` | For the one person at the robot: loads a team file, checks tools and cell, shows the team's operations, runs it live over RWS or writes it as a RAPID file |
 | `grasshopper/DW_Design.gh` | Optional design script (a proposal): an assembly of log blocks, pushed log by log |
@@ -714,7 +787,7 @@ stays past the far side.*
 | `scripts/tool_check.cs`, `scripts/nc_reader.cs`, `scripts/cell_parts.cs`, `scripts/save_team_file.cs`, `scripts/pull_team_file.cs`, `scripts/team_cell.cs`, `scripts/team_operations.cs` | Source of the other C# components (tool check, NC import, the cell for the team file, team file save, pull and upload check, team file check, the team's drawn operations) |
 | `exchange/` | Team programs as JSON, one file per team; what a file holds: `exchange/README.md` |
 | `viewer/` | Team file viewer for the browser (three.js) |
-| `jig/` | LJ1 log jig (designed, not built yet): Rhino model, DXFs for the CNC, ArUco markers, guide in `jig/README.md` |
+| `jig/` | The log jig system (designed, not built yet): LJ1 with its Rhino model, DXFs and markers; in `jig/system/` LJ2, LJ2H and LJ3, six sheets with machine files for the Raptor X-SL and a ShopBot, the assembly guide and the hardware list. Start at `jig/README.md` |
 | `docs/img/` | Pictures of the canvases, the example files and the simulation |
 | `CHANGELOG.md` | What changed in each version |
 
@@ -726,8 +799,8 @@ stays past the far side.*
   stand-in shapes built from the tool set's sizes; a mesh set in the operator file is drawn, not tested. PRC tests the
   robot and the tool bodies against the cell; 11 TOOL CLEARANCE adds the collet nut and the wood, 08 SAW CHECK the
   chainsaw's sweep, and 11 DEPTH CHECK every cut's depth.
-- Scanning and registration happen outside these scripts: `jig/README.md` describes the markers and the fit, and the
-  registered cloud goes onto `DW::Scan`. The jig is designed, not built or tested.
+- Scanning and registration happen outside these scripts: `jig/LJ1_README.md` describes the markers and the fit, and
+  the registered cloud goes onto `DW::Scan`. The jigs are designed, not built or tested.
 - NC import is 3-axis only.
 
 ## Open questions
@@ -777,6 +850,7 @@ stays past the far side.*
 | Point cloud, registration | The scan as points. Registering moves them into the jig's frame. |
 | ArUco marker | A printed square code that scan software finds, to locate the jig. |
 | Block | A Rhino block instance. In `DW_Design.gh` each log is one. |
+| Release | A fixed version of the repo, named like `v0.16.4`, on the repo's Releases page. The course uses one, so that everyone runs the same scripts. |
 
 ---
 

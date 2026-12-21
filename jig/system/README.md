@@ -10,7 +10,7 @@ Revision 19.12. (evening):
 
 The rotating jig started as a wish from Riaz, one of the seminar's faculty: a jig that holds the log at both ends and turns it. The aim here was to mill the same function simply from plywood sheet. The result is a small system:
 
-- **One base module**, the base of **LJ1**. LJ1 is the seminar's first log jig: a base plate with markers, two V-cradles and ratchet straps (designed, not built yet; the `jig/` folder of the course repository). Its README explains the parts used here: the base, the wedges, the probe holes and the robot's touch spike.
+- **One base module**, the base of **LJ1**. LJ1 is the seminar's first log jig: a base plate with markers, two V-cradles and ratchet straps (designed, not built yet; the `jig/` folder of the course repository). LJ1's guide there explains the parts used here: the base, the wedges, the probe holes and the robot's touch spike.
 - **Inserts** that bolt into its T-slots.
 
 The seminar needs:
