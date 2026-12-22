@@ -3,7 +3,7 @@
 This file belongs to [AGENTS.md](../AGENTS.md), the guide for AI assistants in this repo. Read that first: its
 section 2 holds the safety rules, and they hold for everything here. Names are written as there: code font for a
 file, a layer, a key, a command or a message, italics for a name on a Grasshopper canvas, bold for a button. This file
-describes **version 0.16.5**.
+describes **version 0.16.6**.
 
 A status line starts with OK, `!` or STOP. The table quotes the words that follow. What each line tests:
 [the checks](agents-checks.md#what-the-checks-cover-in-this-version). Words such as stickout or TCP: the

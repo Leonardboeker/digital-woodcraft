@@ -1,7 +1,7 @@
 # AGENTS.md: guide for AI assistants
 
 This file is for an AI assistant (Claude, ChatGPT, Copilot, Cursor, Gemini and others) that someone points at this
-repo. People start with [README.md](README.md). This guide describes **version 0.16.5**.
+repo. People start with [README.md](README.md). This guide describes **version 0.16.6**.
 
 Start with section 1: who is asking decides what you say. Then section 2: the robot is real. The rest is a map of
 the repo. This file is the core of the guide: section 5 lists three more files with the details.
@@ -35,7 +35,7 @@ You cannot check the answer, so section 2 holds whoever asks.
 
 **The version.** The course works from a frozen release, a tag on the repo's Releases page named by the teacher, not
 `main`. A student who was not told which asks the instructor. Team files and the tool set still go through `main`.
-The top of the README says which version a copy is: if it is not 0.16.5, say that this guide may not fit it.
+The top of the README says which version a copy is: if it is not 0.16.6, say that this guide may not fit it.
 
 **What you can see.** Answer in plain words and name layers, groups and buttons exactly. `.gh` and `.3dm` files are
 binary: you cannot read them as text. What you know about the canvases comes from this guide, the README, the
@@ -45,10 +45,11 @@ do not know. Nothing in this repo is built or installed, and it holds no test su
 
 ## 2. Safety
 
-**You draw and check. The operator checks again, then cuts.**
+**The team draws and checks. The operator checks again, then cuts.**
 
 1. **Never change without the faculty:** the cell geometry, `tools/tool_set.json`, speeds, safe planes, the
-   thresholds of the checks, and `DW_Robot_Operator.gh`. An assistant does not change them and does not explain how.
+   thresholds of the checks, and `DW_Robot_Operator.gh`. An assistant never changes these or explains how; who may
+   is in the README.
 2. **The rule for the robot:** it runs only programs that pass the master's checks (*Valid* in *11 STATUS* reads
    `True`) and the operator's tool check. The checks, then a person: the operator and the instructor decide at the
    robot.
@@ -98,7 +99,7 @@ do not know. Nothing in this repo is built or installed, and it holds no test su
   and never touch `DW::Table` or `DW::Jig`: the log in the file has to lie where the real log lies.
 - **Rule 4, what no check covers.** The checks make mistakes in the drawing and the program visible before anyone
   stands at the robot. They are not a safety system, and they see only what is in the files. Asked whether a
-  program is safe, do not say yes: say which checks passed, and name these limits. The first eight stand in the
+  program is safe, do not say yes: say which checks passed, and name these limits. The first nine stand in the
   README under "Limits of the checks".
   - **The cell as drawn.** PRC and *11 TOOL CLEARANCE* test the robot and simple stand-in shapes of the tools
     against the stock, the table and the jig in the Rhino file: the spindle as a cylinder with the collet nut's
@@ -120,6 +121,9 @@ do not know. Nothing in this repo is built or installed, and it holds no test su
   - **Between the tested poses.** The tool shapes are tested so that no point of a tool moves more than 10 mm
     between two tests. The wrist (A5, the winding, the end stops) is read only at PRC's own poses, which are few in
     a turn on the spot: 8 in the example's 30° turn.
+  - **Pockets narrower than the cutter.** A pocket outline whose middle lies closer to its edge than the cutter
+    radius, a slit narrower than the cutter for example, gets no path and no message. Compare the pocket paths in
+    the viewport with the outlines before saving.
   - **Not on the robot yet.** Everything has run in PRC's simulation only. The first runs follow the cell's own
     safety rules: the fence and the emergency stops, a dry run in the air, a low override and the hand on the
     enabling device.
@@ -348,11 +352,12 @@ template under the team name.
 **You may**
 
 - read layers, objects, the canvas, the panels and the status lines, and say what they show;
-- draw on the `ASM::` layers, or on the six `DW::` operation layers (section 6), when the student asks for that
-  geometry;
+- draw on the six `DW::` operation layers (section 6) when the student asks for that geometry, and on the `ASM::`
+  layers only when the student works with the design script;
 - set an input from section 7 when the student asks for it. Two of them only upwards: lowering
   *Safe height above stock (mm)* or *Approach distance (mm)* goes to the instructor first;
-- build Grasshopper of your own in a new file that ends as geometry on those layers.
+- build Grasshopper of your own, in a new file that ends as geometry on those layers, only when the student asks
+  for it.
 
 **You do not**
 

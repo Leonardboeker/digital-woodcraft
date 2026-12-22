@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.16.6 – 22 December 2026
+
+**Safety wording in the guide for AI assistants**
+- `AGENTS.md`, section 2: the opening line reads "The team draws and checks. The operator checks again, then
+  cuts." Before, it read as if the assistant did the checking.
+- Rule 1: an assistant never changes the cell, the tool set, speeds, safe planes, the thresholds of the checks or
+  the operator's file, and never explains how; who may change them is in the README.
+- Section 9, with a live Rhino: an assistant builds Grasshopper of its own only when the student asks for it, and
+  draws on the `ASM::` layers only when the student works with the design script.
+- Rule 4 names the ninth limit of the README's "Limits of the checks", pockets narrower than the cutter; the
+  guide had listed eight since that limit was added in 0.16.4.
+- The guide now describes 0.16.6. No script, layer or Rhino file changed.
+
 ## 0.16.5 – 22 December 2026
 
 **Example joints for the design script**

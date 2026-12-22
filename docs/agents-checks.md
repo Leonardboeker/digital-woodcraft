@@ -3,7 +3,7 @@
 This file belongs to [AGENTS.md](../AGENTS.md), the guide for AI assistants in this repo. Read that first: its
 section 2 holds the safety rules, and they hold for everything here. Names are written as there: code font for a
 file, a layer, a key, a command or a message, italics for a name on a Grasshopper canvas, bold for a button. This file
-describes **version 0.16.5**.
+describes **version 0.16.6**.
 
 - [What the checks cover in this version](#what-the-checks-cover-in-this-version): the lines of both status
   lists, the moves between the cuts, the fixed limits, NC files, the operator's checks.
