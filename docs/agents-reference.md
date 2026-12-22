@@ -3,7 +3,7 @@
 This file belongs to [AGENTS.md](../AGENTS.md), the guide for AI assistants in this repo. Read that first: its
 section 2 holds the safety rules, and they hold for everything here. Names are written as there: code font for a
 file, a layer, a key, a command or a message, italics for a name on a Grasshopper canvas, bold for a button. This file
-describes **version 0.16.4**.
+describes **version 0.16.5**.
 
 - [The scripts](#the-scripts): `DW_Design.gh`, `DW_Master.gh`, `DW_Robot_Operator.gh` and the viewer, row by row.
 - [Inputs: start values and ranges](#inputs-start-values-and-ranges): every input a team sets.
@@ -101,7 +101,7 @@ laptop, is the one that counts.
 
 ## Inputs: start values and ranges
 
-As shipped in 0.16.4: the start value, with the slider's range in brackets.
+As shipped in 0.16.5: the start value, with the slider's range in brackets.
 
 **`DW_Design.gh`, block 04**
 
@@ -174,8 +174,9 @@ team drew by hand on the `DW::` layers stays, so delete it when its log is done.
 `rhino/DW_Example_Assembly.3dm` shows three logs with a pocket, two bolts and an angled cut, drawn on the layers
 above.
 
-Example joints and their files are planned and not part of this version. Until then this guide works with the files
-that exist.
+Eight example joints are drawn in `rhino/DW_Example_Joints.3dm` and explained in [examples.md](examples.md).
+`grasshopper/DW_Joint_Blocks.gh` draws a saw cut, a pocket, a groove and a screw on two log blocks. Offer them to a
+team that already uses the design script.
 
 ## MCP servers for a live Rhino
 

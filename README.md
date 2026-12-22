@@ -1,7 +1,7 @@
 # Digital Woodcraft – robot scripts
 
 Grasshopper scripts for the IAAC seminar **MAA01 2026/27 · Digital Woodcraft – Adaptive Fabrication for Irregular
-Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.16.4, see [CHANGELOG.md](CHANGELOG.md).
+Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.16.5, see [CHANGELOG.md](CHANGELOG.md).
 
 You draw your cuts on the wood in Rhino, one layer per kind of cut. The master script turns them into PRC robot
 commands for the ABB IRB 6700. Every team sends its finished program through this repo to the one person at the robot.
@@ -601,6 +601,11 @@ from.
 | 03 FREE BLOCK | Reads what you placed and drew: blocks on `ASM::Logs`, joints on the other `ASM::` layers |
 | 04 TO THE LAYERS | Takes the active log and its joints onto the jig, checks them and pushes them |
 
+Eight example joints, from a rafter pair to a cove as in a log cabin, drawn and simulated:
+[docs/examples.md](docs/examples.md). They come with `rhino/DW_Example_Joints.3dm` and
+`grasshopper/DW_Joint_Blocks.gh`, a file of native components that draws a saw cut, a pocket, a groove and a screw on
+two log blocks.
+
 ### Quick start
 
 1. Open `rhino/DW_Example_Assembly.3dm`, then `grasshopper/DW_Design.gh`. For your own assembly start from
@@ -770,15 +775,18 @@ stays past the far side.*
 | `STUDENTS.md` | The student sheet: the five steps of the first sessions, on one page |
 | `AGENTS.md`, `CLAUDE.md` | The guide for AI assistants; `CLAUDE.md` is one line that imports it for Claude Code |
 | `docs/agents-checks.md`, `docs/agents-reference.md`, `docs/agents-problems.md` | The guide's details: what each check means, names and files, common problems |
-| `docs/live_demo.md` | The live demo for the first session, step by step |
+| `docs/live_demo.md` | The live demo step by step, split over the two sessions |
+| `docs/examples.md` | Eight example joints for the design script: what you draw, what the robot cuts, how they go together |
 | `grasshopper/DW_Master.gh` | The script each team uses: one row per operation, program order, simulation, check, save |
 | `grasshopper/DW_Robot_Operator.gh` | For the one person at the robot: loads a team file, checks tools and cell, shows the team's operations, runs it live over RWS or writes it as a RAPID file |
 | `grasshopper/DW_Design.gh` | Optional design script (a proposal): an assembly of log blocks, pushed log by log |
+| `grasshopper/DW_Joint_Blocks.gh` | Draws a saw cut, a pocket, a groove and a screw on two log blocks (native components only) |
 | `grasshopper/DW_Design_SingleLog.gh` | The earlier one-log design script: point cloud → drill lines, slot, saw cuts |
 | `rhino/DW_Template.3dm` | Start file for a team: the `DW::` layers, the robot table and the jig (placeholders) |
 | `rhino/DW_Example.3dm` | Example log with one feature per layer |
 | `rhino/DW_Template_Assembly.3dm` | Start file for `DW_Design.gh`: 20 **synthetic** log blocks, `ASM::` layers |
 | `rhino/DW_Example_Assembly.3dm` | Example for `DW_Design.gh`: three **synthetic** logs placed, with joints |
+| `rhino/DW_Example_Joints.3dm` | The eight example joints on **synthetic** log blocks, and two spare logs for the joint blocks |
 | `rhino/DW_Example_Design.3dm` | Example for `DW_Design_SingleLog.gh`: a **synthetic** test cloud on `DW::Scan` |
 | `nc/example_pocket.nc` | Example 3-axis G-code (a pocket in the example log) |
 | `tools/tool_set.json` | Course tools: cutter, spindle, chainsaw, feeds, speeds, TCPs, meshes (`tools/README.md`) |

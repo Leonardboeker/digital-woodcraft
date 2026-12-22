@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.16.5 – 22 December 2026
+
+**Example joints for the design script**
+- `docs/examples.md`: eight joints, from a rafter pair to a cove as in a log cabin: what you draw on the `ASM::`
+  layers, what the robot cuts and how the parts go together, and what to watch for. Simulated with the placeholder
+  tool set, every cut log reads Valid; nothing was cut on the robot.
+- `rhino/DW_Example_Joints.3dm`: the eight joints on **synthetic** log blocks, and two spare logs to try the joint
+  blocks on.
+- `grasshopper/DW_Joint_Blocks.gh`: Grasshopper's own components only. It reads two log blocks, draws a saw cut, a
+  pocket, a groove and a screw where they cross and bakes each onto its `ASM::` layer.
+- The README, `AGENTS.md` and `docs/agents-reference.md` point to them, and the assistant guide now describes 0.16.5.
+  The README's file list now says that the live demo is split over the two sessions.
+
 ## 0.16.4 – 21 December 2026
 
 **A student path, and the docs split by role** (after a faculty review: what students do is learnable, but the

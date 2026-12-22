@@ -1,7 +1,7 @@
 # AGENTS.md: guide for AI assistants
 
 This file is for an AI assistant (Claude, ChatGPT, Copilot, Cursor, Gemini and others) that someone points at this
-repo. People start with [README.md](README.md). This guide describes **version 0.16.4**.
+repo. People start with [README.md](README.md). This guide describes **version 0.16.5**.
 
 Start with section 1: who is asking decides what you say. Then section 2: the robot is real. The rest is a map of
 the repo. This file is the core of the guide: section 5 lists three more files with the details.
@@ -35,7 +35,7 @@ You cannot check the answer, so section 2 holds whoever asks.
 
 **The version.** The course works from a frozen release, a tag on the repo's Releases page named by the teacher, not
 `main`. A student who was not told which asks the instructor. Team files and the tool set still go through `main`.
-The top of the README says which version a copy is: if it is not 0.16.4, say that this guide may not fit it.
+The top of the README says which version a copy is: if it is not 0.16.5, say that this guide may not fit it.
 
 **What you can see.** Answer in plain words and name layers, groups and buttons exactly. `.gh` and `.3dm` files are
 binary: you cannot read them as text. What you know about the canvases comes from this guide, the README, the
@@ -169,6 +169,7 @@ DW_Robot_Operator.gh                              tool check, simulation, run: o
 | `grasshopper/DW_Master.gh` | The script each team uses: one row per operation, simulation, check, save | sets its inputs |
 | `grasshopper/DW_Robot_Operator.gh` | For the one person at the robot: tool check, simulation, run | changes nothing |
 | `grasshopper/DW_Design.gh`, `rhino/DW_Template_Assembly.3dm`, `rhino/DW_Example_Assembly.3dm` | The optional design script: an assembly of the log blocks L01 to L20 and its files | not in the first sessions |
+| `docs/examples.md`, `rhino/DW_Example_Joints.3dm`, `grasshopper/DW_Joint_Blocks.gh` | Example joints for the design script, and blocks that draw them | not in the first sessions |
 | `grasshopper/DW_Design_SingleLog.gh`, `rhino/DW_Example_Design.3dm` | The earlier one-log design script and its example, kept | leaves them |
 | `tools/tool_set.json` | The one definition of the course's tools, explained in `tools/README.md` | never changes it |
 | `exchange/` | Team files as JSON; `exchange/README.md` says what a file holds | uploads only its own, edits none by hand |
