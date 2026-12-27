@@ -3,7 +3,7 @@
 This file belongs to [AGENTS.md](../AGENTS.md), the guide for AI assistants in this repo. Read that first: its
 section 2 holds the safety rules, and they hold for everything here. Names are written as there: code font for a
 file, a layer, a key, a command or a message, italics for a name on a Grasshopper canvas, bold for a button. This file
-describes **version 0.16.6**.
+describes **version 0.16.7**.
 
 - [What the checks cover in this version](#what-the-checks-cover-in-this-version): the lines of both status
   lists, the moves between the cuts, the fixed limits, NC files, the operator's checks.
@@ -20,7 +20,8 @@ off.
 
 ### The master: *11 STATUS*
 
-One line per check, in the panel *Report* and top left in the Rhino viewport. *Valid*
+One line per check in the panel *Report*. Top left in the Rhino viewport stand the first line, every `!` and STOP
+line, and one green line that counts the other OK lines (`OK 15 more checks`). *Valid*
 reads `True` only without a STOP, and only then can *12 SHARE* save. Tags in the viewport mark where a line applies.
 
 | Line in *11 STATUS* (shortened, as in the README) | `!` when | STOP when |
@@ -55,17 +56,22 @@ lines: the nine counts, five lines of *11 TOOL CLEARANCE* and the two Safe Moves
 
 ### The design script: *04 STATUS*
 
-The same kind of list before a push, in the panel *Status* and top left in every
-viewport. The push works only while no line says STOP. The seven STOP lines, here with L01 as the active log:
+The same kind of list before a push, in the panel *Status*; top left in every viewport stand the first line, every
+`!` and STOP line and a count of any other OK lines. The push works only while no line says STOP. The seven STOP
+lines, here with L01 as the active log:
 
-- `STOP No active log: type the block name of one of this file's logs (L01, L02 ...) into Active log`
-- `STOP L01 is placed 2x on ASM::Logs: place it there once`
-- `STOP L01 is scaled or mirrored on ASM::Logs: move and turn it only`
-- `STOP The clamping does not fit: the probed points are more than 5 mm off the reference points of L01`
-- `STOP No fine scan stored for L01: a teacher stores it with 01 REDUCE`
-- `STOP Nothing to push: L01 has no drill line, pocket or slot curve or saw surface`
-- `STOP Curves off the scan (no point at an eighth of their length within 5 mm): 1. The master would leave them out
-  and stop. Move them onto the log or delete them`
+- `STOP No active log: type a log's block name (L01 ...) into Active log`
+- `STOP L01 is placed 2x on ASM::Logs (off logs do not count): place it once`
+- `STOP L01 is scaled or mirrored: move and turn it only`
+- `STOP Clamping does not fit: probed points over 5 mm off the reference points of L01`
+- `STOP No fine scan for L01: a teacher stores it with 01 REDUCE`
+- `STOP Nothing to push: L01 has no drill line, curve or saw surface`
+- `STOP Curves off the scan (over 5 mm): 1. The master would stop: move them onto the log or delete them`
+
+A block that feeds the status (a line, the check behind it, or one of the three that sort the lines) and is switched
+off (locked) or in error adds a STOP line of its own and holds the push. The line names the block, for example
+`STOP Check: log placed once failed or is switched off: it is locked`. Blocks further back, such as the pilot-hole
+chain behind a check, are not covered: never switch a block off to get a push through.
 
 One line only warns: `! 1 drill line(s) too steep for the nut, left out`. The OK line says what goes out, and the
 last line names the next steps in the master ([How to check a result](#how-to-check-a-result)).
@@ -137,6 +143,20 @@ line that starts with `BLOCKED` keeps Run (row 05) and the RAPID file (row 06) o
   again.
 - `!`: a slower feed or speed, or another spindle rpm. The program's first stop asks for the team's rpm.
 - A team file saved before 0.16 names no approach speed: the check says so and does not compare it.
+- *Live*, the tool check's second output, is `True` only without a `BLOCKED` line, with the tool set reading
+  `measured` and the loads in row 04 filled in. The live Run (row 05) needs *Live*; the simulation and the RAPID file
+  need only *Ok*.
+
+### The operator's cell check: *Cell Ok*
+
+In *03 TEAM FILE CHECK*, *Cell Ok* is the Team Cell script once more, without the RAPID moves. It reads `True` when
+the team's stock, table and jig match this cell within 5 mm, a stock lies on `DW::Stock` and every object in the team
+file was read; its caption shows `Cell Ok: True` or `Cell Ok: False`. Run (row 05) and the RAPID file (row 06) stay
+off while it reads `False`. A team file saved before 0.11 carries no cell, so it stays `False`: the team saves it
+again.
+
+The live Run needs all four: the *Run* toggle, the tool check's *Live*, *Cell Ok* and the program's *Valid*. The
+panel *Run allowed* in row 05 shows `1` when they are all open.
 
 ### What the operator's file checks again, and what it takes from the team file
 
@@ -160,10 +180,10 @@ STOP says that the checks passed. It does not say that the program is safe: name
   so it is not pushed. `no log name, not pushed` is a saw surface without a name.
 - *04 MOVED AND ROTATED ONLY*, panel *Scaled or mirrored (not allowed)*: it lists every log that was scaled or
   mirrored.
-- *04 STATUS*, panel *Status*, and the same lines top left in every viewport. For the example, with L01 as the
-  active log, it reads:
-  - `OK Ready to push: 2 drill line(s), 1 pocket or slot curve(s), 0 saw surface(s) and the fine scan`
-  - `Then in DW_Master: F5, 11 CHECK, and type into 12 SHARE: Team A L01`
+- *04 STATUS*, panel *Status*, and top left in every viewport the first line, every `!` and STOP line and a count of
+  any other OK lines. For the example, with L01 as the active log, it reads:
+  - `OK Ready to push L01: 2 drill line(s), 1 curve(s), 0 saw surface(s)`
+  - `Next in DW_Master: F5, 11 CHECK, 12 SHARE: Team A L01`
 - A STOP line holds the push: [all seven](#the-design-script-04-status) stand above. A `!` line warns that a
   drill line is left out.
 - Tags in the viewport mark what a line is about: `! too steep for the nut` at a drill line that is left out,
@@ -174,8 +194,9 @@ STOP says that the checks passed. It does not say that the program is safe: name
 **In `DW_Master.gh`**
 
 - *11 STATUS*, panel *Valid*: `True` or `False`. It reads `True` only while no line of the list starts with STOP.
-- Panel *Report*: the list, one line per check. The same lines stand top left in the Rhino viewport, in green,
-  orange and red. For `rhino/DW_Example.3dm` without an NC file it has 16 lines, all OK:
+- Panel *Report*: the list, one line per check. The viewport shows the first line, every `!` and STOP line (orange
+  and red) and one green line, `OK 15 more checks`, for the other OK lines; with all 16 OK it shows two lines. For
+  `rhino/DW_Example.3dm` without an NC file *Report* has 16 lines, all OK:
   - `OK Cutting paths: 18 with the spindle, 1 with the chainsaw`
   - `OK Curves not on the stock, left out (magenta): 0`
   - `OK Curves cut deeper or shallower than their layer says, more than 5 mm off the stock (orange): 0`
@@ -211,7 +232,7 @@ STOP says that the checks passed. It does not say that the program is safe: name
   `wood before the surface`, `bar too short`, `bar tip in the wood` and
   `deep cut between two supports (pinch, warning)`. The last one only warns, and only in this panel: no line of
   *11 STATUS* shows it. The caption's advice for it: cut through in the overhang, outside the cradles.
-- *11 WHAT THE CUTS NEED*, panel *The cuts need*, for example `cuts need stickout 93.1 mm, flute 22 mm`. An NC
+- *11 WHAT THE CUTS NEED*, panel *The cuts need*, for example `cuts need stickout 94.6 mm, flute 22 mm`. An NC
   path does not count in this line.
 - Panels *Time (s)* and *RAPID*, also in *11 STATUS*: the program time and the RAPID code.
 - *10 ROBOT INPUT*, slider *Simulation*: scrub it and watch the whole program.
@@ -222,13 +243,21 @@ STOP says that the checks passed. It does not say that the program is safe: name
 
 - *03 TOOL CHECK*, panel *Tool check*. A line that starts with `BLOCKED` keeps Run (row 05) and the RAPID file
   (row 06) off. A line that starts with `!` needs a look. `Tools fit: Run (row 05) and the RAPID file (row 06) are
-  free.` says the tools fit. It does not say the program is safe. Two lines from the feed and speed comparison:
+  free.` says the tools fit. `Tools fit: the simulation and the RAPID file (row 06) are free. The live Run (row 05)
+  stays off until the tool set reads measured and the loads in row 04 are filled in.` says the same while the tool
+  set is a placeholder or the loads are missing. Neither says the program is safe. Two lines from the feed and speed
+  comparison:
   - `BLOCKED: cutter feed 30 mm/s in the team file, 20 mm/s here: the program would run faster than this tool set
     allows. Let the team pull the tool set and plan again.`
   - `! spindle 15000 rpm in the team file, 18000 rpm here: the program's first stop asks for 15000 rpm. Set that
     only if this cutter takes it.`
 - *03 TEAM FILE CHECK*, panel *Team file check*: a line that starts with `Cell: stock, table and jig match this cell`
-  when the cell fits within 5 mm, or a line that starts with `! Cell differs.`
+  when the cell fits within 5 mm, or a line that starts with `! Cell differs.` While the cell differs, no stock is on
+  `DW::Stock` or an object could not be read, it adds `Run (row 05) and the RAPID file (row 06) stay off until the
+  cell matches, a stock is on DW::Stock and every object in the file is read.`, and the caption under *Cell Ok*
+  reads `Cell Ok: False`.
+- Panel *Run allowed* in *05 LIVE OVER RWS*: `1` only while the *Run* toggle, the tool check's *Live*, *Cell Ok* and
+  the program's *Valid* are all open.
 - Panel *Valid* in *05 LIVE OVER RWS* and in *06 RAPID FILE*: the simulation in this cell.
 - *05 ROBOT INPUT*, slider *Override speed (%)*: 10 at the start, 1 to 25. It scales the live run only.
 
@@ -251,16 +280,16 @@ from memory.
     cutter in the spindle, hits the wood;
   - pockets, contours and slots, inclined ones too: the depth alone is at most the flute length minus 2 mm;
   - a tilted drill line and an inclined slot: tilting brings the nut closer to the wood, so the depth along the
-    tool is at most stickout − 10 − nut radius × tan(tilt). A drill line's tilt is measured from the surface where
-    it goes in;
+    tool is at most stickout − 10 / cos(tilt) − nut radius × tan(tilt), because the 10 mm are a true distance
+    from the wood. A drill line's tilt is measured from the surface where it goes in;
   - a drill hole is as deep as its line is long;
   - a pocket, a contour or a slot is as deep as its layer says, plus how far its curve lies off the surface at the
     farthest point. Above the surface or below it, both count as deeper: the check does not ask on which side.
 - **Worked example, with the placeholder values of this version** (stickout 100, flute length 40, nut radius 40):
   a drill hole straight into the surface may be 100 − 10 = 90 mm deep. A pocket, a contour or a slot drawn on the
   surface may be 40 − 2 = 38 mm deep. A hole on a line tilted by 20 degrees may be
-  100 − 10 − 40 × tan(20°) = 75 mm deep. Read the file again before you answer: the values change when the tools
-  are measured.
+  100 − 10 / cos(20°) − 40 × tan(20°) = 74.8 mm deep. Read the file again before you answer: the values change
+  when the tools are measured.
 - **The cut follows the drawn curve, not the wood.** A flat outline on a bent log cuts deeper where the wood stands
   higher, and less deep, or only air, where it lies lower. So an outline belongs at the wood's highest point. The
   checks count this: *11 DEPTH CHECK* adds how far the curve lies off the surface, *11 REAL DEPTH* warns from 5 mm,
@@ -274,8 +303,10 @@ from memory.
   it a little.
 - **Pilot holes from the design script:** the line may stick out of the wood at both ends. The hole starts where the
   line first meets the log, and goes as deep as the wood, the *Pilot hole depth (mm)* and the nut allow. A tilted
-  line brings the nut closer to the wood, so its hole is shorter: at most stickout − 10 − nut radius × tan(tilt),
-  in millimetres. A line too steep for 10 mm of pilot hole is left out: *04 STATUS* counts it and tags it.
+  line brings the nut closer to the wood, so its hole is shorter: at most stickout − 10 / cos(tilt) − nut radius ×
+  tan(tilt), in millimetres, rounded down to 0.1 mm. The tilt is measured from the surface where the line goes in (the
+  angle between the line and the scan's surface normal there), as in the master; on sloping wood this differs from the
+  tilt from the vertical. A line too steep for 10 mm of pilot hole is left out: *04 STATUS* counts it and tags it.
 - **Chainsaw:** one flat surface per cut, drawn across the whole log and at least 50 mm past the far side. Its
   bottom edge is the depth. A tilted surface gives a bevel. The bar must reach across the log, and its tip must stay
   out of the wood.

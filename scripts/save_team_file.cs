@@ -6,8 +6,10 @@
 // Only when Valid in 11 STATUS reads True. The folder is found from this .gh file: <repo>/grasshopper/DW_Master.gh -> <repo>/exchange/.
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Grasshopper.Kernel;
@@ -29,8 +31,7 @@ public class Script_Instance : GH_ScriptInstance
   {
     string ghPath = this.Component?.OnPingDocument()?.FilePath;
     if (string.IsNullOrEmpty(ghPath)) { Info = "Save this .gh file inside your copy of the repo first."; return; }
-    // only letters, digits, - and _ : the name cannot point outside exchange/
-    string team = Regex.Replace((Convert.ToString(Team) ?? "").Trim().ToLowerInvariant(), "[^a-z0-9_-]+", "_").Trim('_');
+    string team = TeamName(Convert.ToString(Team));
     if (team.Length == 0) { Info = "Type your team name into the panel."; return; }
     string dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(ghPath), "..", "exchange"));
     string file = System.IO.Path.Combine(dir, team + ".json");
@@ -47,11 +48,25 @@ public class Script_Instance : GH_ScriptInstance
     int cell = AddCell(data, Cell);
     int ops = AddOperations(data, Rhino.RhinoDoc.ActiveDoc);
     AddTasks(data, root, this.Component.OnPingDocument(), Rhino.RhinoDoc.ActiveDoc);
-    Directory.CreateDirectory(dir);
-    File.WriteAllText(file, root.ToJsonString());
+    try { Directory.CreateDirectory(dir); File.WriteAllText(file, root.ToJsonString()); }
+    catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)  // a sync client or a virus scanner holds the file
+    {
+      Info = "Not saved: file is locked or read-only: close the program holding it and press again."; return;
+    }
     Info = "Saved " + team + ".json with the program, the cell (" + cell + " objects) and " + ops + " drawn operations at "
          + DateTime.Now.ToString("HH:mm:ss") + ".\nUpload it from exchange/ on the GitHub page (Add file > Upload files), then press Check upload.";
   }
+
+  // ---- shared team name: the same in save_team_file.cs and pull_team_file.cs (Save, Pull and Check upload; the test battery checks it) ----
+  // "Jörg" gives joerg, "Team A" team_a, "x.json" x: umlauts spelled out, other accents dropped, a trailing .json removed, then
+  // only letters, digits, - and _ stay, so the name cannot point outside exchange/
+  static string TeamName(string text)
+  {
+    string t = (text ?? "").Trim().ToLowerInvariant().Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("ß", "ss");
+    t = new string(t.Normalize(NormalizationForm.FormD).Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
+    return Regex.Replace(Regex.Replace(t, @"\.json$", ""), "[^a-z0-9_-]+", "_").Trim('_');
+  }
+  // ---- end of the shared team name ----
 
   static void Add(JsonObject data, string line) { data[data.Count.ToString()] = line; }
 

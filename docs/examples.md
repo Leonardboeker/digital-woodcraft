@@ -19,7 +19,7 @@ Open `rhino/DW_Example_Joints.3dm` to see how every joint is drawn (zoom extents
 | B | [Mortise with a loose tenon](#b-mortise-with-a-loose-tenon) | 1 pocket outline | spindle | 4 min | core |
 | C | [Slot and boards](#c-slot-and-boards) | 2 saw surfaces, 1 slot line | chainsaw, spindle | 11 min | advanced |
 | D | [Mitre corner](#d-mitre-corner) | 1 saw surface, 1 drill line | chainsaw, spindle | 3 min | advanced |
-| E | [Cross lap, sawn](#e-cross-lap-sawn) | 10 saw surfaces | chainsaw, then a chisel by hand | 9 min | core |
+| E | [Cross lap, sawn](#e-cross-lap-sawn) | 10 saw surfaces | chainsaw, then a chisel by hand | 8–9 min | core |
 | F | [Saddle notch](#f-saddle-notch) | 2 saw surfaces, upper log only | chainsaw | 3 min | core |
 | G | [Cove, as in a log cabin](#g-cove-as-in-a-log-cabin) | 14 slot lines (upper log), 2 drill lines (both) | spindle | 2 h upper log, 1.5 min lower | advanced, long |
 | H | [Hollow](#h-hollow) | 1 pocket outline | spindle | 17 min | core |
@@ -38,8 +38,8 @@ Open `rhino/DW_Example_Joints.3dm` to see how every joint is drawn (zoom extents
 1. **Place** log blocks on `ASM::Logs`: `Insert` one of L01 … L20, then `Move` and `Rotate` it.
 2. **Draw** on the `ASM::` layers (the table in the [README](../README.md#quick-start)), or let
    [the joint blocks](#draw-with-grasshopper-dw_joint_blocksgh) draw for you.
-3. **Push** one log with `DW_Design.gh`: type its name into *Active log* and your team name into *04 PUSH INPUT*, then
-   press *Push the active log to the DW layers*.
+3. **Push** one log with `DW_Design.gh`: type its name into *Active log* and your team name into *Team name*, both in
+   *00 INPUT* at the top left of the canvas, then press *Push the active log to the DW layers*.
 4. **Check** in `DW_Master.gh`: F5, then Valid in 11 STATUS must read `True`.
 5. **Share** in 12 SHARE: type team and log, for example `Team A L03`, and press *Save team file*. One team file per
    log.
@@ -159,8 +159,9 @@ Long and approximate: plan it as one special piece, not as a whole wall.
 
 Found in simulation with the placeholder tool set.
 
-- **Sawn bevels.** A cut that leans towards the near end of the log ran at 15° and 30° and collided at 35° and more.
-  Leaning towards the middle, 45° and 60° ran. An upright cut turned 45° in plan ran.
+- **Sawn bevels.** A cut 150 mm from the end of the log that leans towards that end ran up to 45° and collided at 55°
+  and more; 50° ran at one end of the log and collided at the other. Leaning towards the middle, 45° and 60° ran. An
+  upright cut turned 45° in plan ran.
 - **Depth.** A pocket or slot goes at most 38 mm deep (flute length − 2), and on a round log the distance of the
   outline from the wood counts too. An outline more than 5 mm off the wood gets an orange line.
 - **Screws** that would lie flat on the jig cannot be drilled.
@@ -169,3 +170,6 @@ Found in simulation with the placeholder tool set.
   or 26 mm.
 - **Red PTP PATH and C PATH** in 10 TRAVEL MOVES ("Null item found."): a program with only one tool. Valid still reads
   True.
+- **"Simulation Error"** on the red CORE ABB RAPID (10 SIMULATION), with hundreds of colliding poses: press F5 once
+  more. In testing it happened once in 48 simulations, and the next solve of the same file read Valid. If it comes
+  back, treat the collisions as real.

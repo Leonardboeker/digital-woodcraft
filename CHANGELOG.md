@@ -1,5 +1,92 @@
 # Changelog
 
+## 0.16.7 – 27 December 2026
+
+**A playground for the design script**
+- `rhino/DW_Playground.3dm`: ten new **synthetic** test logs, L21 – L30, placed as a log yard. They are generated,
+  not scanned, but made to look and behave more like scans than L01 – L20: bark with furrows, two to six sawn
+  branches per log (stubs, flush knots or a whorl), oval and slightly bent, tapered, sawn ends with checks. Each lies
+  on its own sublayer, `ASM::Logs::L21` to `ASM::Logs::L30`.
+- `DW_Design.gh` reads log blocks on `ASM::Logs` and on its sublayers. A log that is off, by its layer's light bulb
+  or hidden, is not in the assembly: 03 does not list it, it takes no joints and it cannot be pushed. An unnamed curve
+  drawn on it then belongs to the nearest log that is still on, so name the joints where logs touch (README, Limits).
+- What you touch while you work stands first: the block *00 START HERE* at the top left holds *Active log*, *Team
+  name* and the push button in one blue group, *00 INPUT*. The other inputs stay where they were.
+- Wires are drawn inside a group only. What a group reads from another group arrives at a small named box at its
+  left edge, with a hidden wire.
+- Row 01: the rings of a log stand at least 10 mm inside its sawn ends, and further in where an end is tilted or
+  stepped (new group *01 SAWN ENDS*). Before, a ring could cut through a tilted end, and for one of the new logs the
+  end could then not be closed. For L01 – L20 the rings stand where they stood.
+- The pushes of the example are unchanged: L01 and L02 of `rhino/DW_Example_Assembly.3dm` land on the `DW::` layers
+  as in 0.16.6, to 0.0 mm. The tilted pilot hole of L03 is 5.5 mm shorter, by the depth rule further down.
+- The README, `AGENTS.md`, `docs/agents-reference.md`, `docs/agents-checks.md`, `docs/agents-problems.md` and
+  `docs/examples.md` name the new group and the playground; `docs/img/canvas_design.png` shows the new canvas. The
+  guide for AI assistants now describes 0.16.7.
+
+**A shorter status in the viewport**
+- The *Viewport Status* block (`scripts/viewport_status.cs`, in `DW_Master.gh` and in 04 STATUS of `DW_Design.gh`)
+  shows the first line, every `!` and STOP line and one green line that counts the other OK lines (`OK 15 more
+  checks`); the panel *Report* keeps every line. With all 16 checks OK the master's viewport shows two lines, not
+  sixteen. The text is 12 px, the tags are smaller.
+- The design script's status lines are worded shorter and keep every instruction; its *Status* panel is only as big
+  as its text. `README.md`, `AGENTS.md`, `STUDENTS.md`, `docs/live_demo.md`, `docs/agents-reference.md` and
+  `docs/agents-checks.md` say what the viewport shows. `DW_Master.gh` is rebuilt with the new block.
+
+**The robot operator's gates**
+- Run (row 05) needs four things at once: the Run toggle, the tool check's new output *Live* (nothing BLOCKED, the
+  tool set reads `measured`, the tool loads in row 04 filled in), *Cell Ok* and the program's *Valid*. The panel
+  *Run allowed* shows the result. The RAPID file (row 06) needs the tool check's *Ok* and *Cell Ok*, so the
+  simulation and the RAPID file keep working with a placeholder tool set.
+- *Cell Ok*, new in 03 TEAM FILE CHECK: the Team Cell script once more, without the RAPID moves (one block would
+  be a cycle). It is `True` when the team's stock, table and jig match this cell within 5 mm, a stock lies on
+  `DW::Stock` and every object in the file was read. A team file saved before 0.11 carries no cell and stays
+  blocked.
+- Save tool set refuses when nothing in row 02 differs from `tools/tool_set.json`, so `measured` stands only for
+  values really set.
+- The master's status fails closed: a block that feeds it and is switched off or in error adds `STOP <name> failed
+  or is switched off: <reason>`, and Valid reads `False`. Before, a switched-off check simply wrote no line. Blocks
+  further back are not covered.
+- One rule for team file names in Save team file, Check upload and Pull: ä, ö, ü and ß become ae, oe, ue and ss,
+  other accents are dropped and a trailing `.json` is removed. Before, Save and Check upload could ask for
+  different files.
+- Pull accepts a path in quotes (Windows' Copy as path). Pull, Save team file, Pull tool set and Save tool set say
+  so when a file is locked or read-only, and keep the old file. The file times in Team Cell no longer depend on the
+  language of Windows.
+- PRC 1.825: `DW_Master.gh` and `DW_Robot_Operator.gh` are saved under it, and `exchange/example.json` is saved
+  again (valid True, 998 s, 2120 moves). The chainsaw's collision box starts 40 mm in front of the flange: at the
+  flange, PRC 1.825 counted it as colliding with the robot's own wrist, at 70 poses of the leaning log L03. With
+  it, a sawn bevel near the end of a log may lean towards that end by up to 45°; 35° collided before. The eight
+  example joints were simulated again: every cut log reads Valid, the times in `docs/examples.md` hold (E is
+  8–9 min), and the page gives the new bevel limit and a note on a passing "Simulation Error".
+- Known: the Run toggle stays True across a new Pull; set it back to False after every run.
+- Known: `DW_Design_SingleLog.gh` (unchanged) can lay its log the other way round on the jig from one push to the
+  next; in one of twelve test pushes a saw cut of its example then failed the master's saw check. Push again.
+
+**Tilted cuts, and the design script's status**
+- One depth rule for a tilted drill line, in the design script and in the master's 11 DEPTH CHECK (there for an
+  inclined slot too): depth ≤ stickout − 10 / cos(tilt) − nut radius × tan(tilt), with the tilt measured from the
+  surface where the line goes in. The 10 mm for the collet nut are a true distance from the wood now, as in the
+  master's motion check; before, they counted along the tool. The design script took the tilt from the vertical
+  before: it now measures it as the master does and rounds its limit down to 0.1 mm, so a hole it pushes is never
+  deeper than the master allows. The leaning log L03 of the example assembly now reads Valid in the master: before,
+  its pilot hole, tilted by 50 degrees, brought the nut within 10 mm of the wood at two poses; it is 5.5 mm shorter
+  now. The cuts of `exchange/example.json` need a stickout of 94.6 mm, not 93.1 mm.
+- 04 STATUS fails closed too: a block that feeds it and is switched off or in error adds its own STOP line and
+  holds the push. Its blocks are named for what they are (*Line: ready to push*, *Check: log placed once*,
+  *Checks that stop* …), so the STOP line says which one failed.
+
+**Setup and the student sheet**
+- New `SETUP.md`: what a student installs before the first session, and a test of the laptop on the example. PRC
+  comes from the installer on PRC's portal, because the package in Rhino's Package Manager has no server. It covers
+  the Mac, the licence and one GitHub account per team. The README's tables and `AGENTS.md` point to it.
+- The course names PRC 1.825, the build PRC's portal recommends now. Before, the docs named 1.817.
+- `STUDENTS.md`: the saw surface's bottom edge is the depth of the cut; cuts keep 10 mm from the table and the jig;
+  the log comes as a file already placed in the jig; the teacher gives the team names (`team01`, …); everything has
+  run in simulation only. The README's quick start and `AGENTS.md` say the same.
+- Small fixes: one weight for the same log in the jig READMEs, `--bind 127.0.0.1` for the local viewer, "keep
+  Commit directly to the main branch" wherever an upload is described, `v0.16.7` as the example release, and the
+  jig work plan no longer gives a date that has passed.
+
 ## 0.16.6 – 22 December 2026
 
 **Safety wording in the guide for AI assistants**

@@ -69,7 +69,9 @@ public class Script_Instance : GH_ScriptInstance
     if (spMesh != null) over.Add("spindle mesh");
     if (swMesh != null) over.Add("chainsaw mesh");
 
-    if (press)
+    if (press && over.Count == 0)  // "measured" is written only for values really set in row 02
+      Last[id] = last = "Not saved: nothing in row 02 differs from tools/tool_set.json (no TCP typed, no mesh set). Type a measured TCP or set a mesh first.";
+    else if (press)
     {
       try
       {
@@ -86,6 +88,8 @@ public class Script_Instance : GH_ScriptInstance
           + "\nUpload it on the GitHub page (tools/ > Add file > Upload files); then every master can pull it.";
         Refresh();
       }
+      catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)  // a sync client or a virus scanner holds the file
+      { Last[id] = last = "Not saved: file is locked or read-only: close the program holding it and press again."; }
       catch (Exception e) { Last[id] = last = "Not saved: " + e.GetBaseException().Message; }
     }
 

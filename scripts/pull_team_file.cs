@@ -9,6 +9,7 @@
 // The folder is found from this .gh file: <repo>/grasshopper/<file>.gh -> <repo>/exchange/.
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -27,7 +28,7 @@ public class Script_Instance : GH_ScriptInstance
 
   private void RunScript(object Team, object Pull, object Compare, ref object File, ref object Info)
   {
-    string text = (Convert.ToString(Team) ?? "").Trim();
+    string text = (Convert.ToString(Team) ?? "").Trim().Trim('"').Trim();  // a path from "Copy as path" comes with quotes
     bool pull = Pull is bool b && b;
     // a wire into Compare means the master: then this only compares, even when Save sends nothing
     bool check = this.Component.Params.Input[2].SourceCount > 0;
@@ -44,8 +45,7 @@ public class Script_Instance : GH_ScriptInstance
     string root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(ghPath), ".."));
     string dir = Path.Combine(root, "exchange");
     if (!Directory.Exists(dir)) { Info = "No exchange/ folder next to grasshopper/: open this .gh from your copy of the repo."; return; }
-    // only letters, digits, - and _ : the name cannot point outside exchange/
-    string team = Regex.Replace(Regex.Replace(text.ToLowerInvariant(), @"\.json$", ""), "[^a-z0-9_-]+", "_").Trim('_');
+    string team = TeamName(text);
     if (team.Length == 0) { Info = "The team name needs letters or digits."; return; }
     string local = Path.Combine(dir, team + ".json");
     string saved = (Convert.ToString(Compare) ?? "").Trim();
@@ -69,21 +69,39 @@ public class Script_Instance : GH_ScriptInstance
     string at = " (main at " + commit.Substring(0, 7) + ", " + DateTime.Now.ToString("HH:mm") + ")";
     if (data == null) return team + ".json is not on GitHub" + at + ": check the name, or ask the team to upload it.";
     string note = "";
-    if (System.IO.File.Exists(local))
+    try
     {
-      if (SameText(System.IO.File.ReadAllBytes(local), data)) return team + ".json here is already the newest one on GitHub" + at + ".";
-      string kept = Path.Combine(Path.GetDirectoryName(local), "_kept");
-      Directory.CreateDirectory(kept);
-      System.IO.File.Copy(local, Path.Combine(kept, team + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + ".json"));
-      note = " The copy that was here is in exchange/_kept/.";
+      if (System.IO.File.Exists(local))
+      {
+        if (SameText(System.IO.File.ReadAllBytes(local), data)) return team + ".json here is already the newest one on GitHub" + at + ".";
+        string kept = Path.Combine(Path.GetDirectoryName(local), "_kept");
+        Directory.CreateDirectory(kept);
+        System.IO.File.Copy(local, Path.Combine(kept, team + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + ".json"));
+        note = " The copy that was here is in exchange/_kept/.";
+      }
+      // write next to it, then swap: Read File never sees half a file
+      string part = local + ".part";
+      System.IO.File.WriteAllBytes(part, data);
+      if (System.IO.File.Exists(local)) System.IO.File.Replace(part, local, null);
+      else System.IO.File.Move(part, local);
     }
-    // write next to it, then swap: Read File never sees half a file
-    string part = local + ".part";
-    System.IO.File.WriteAllBytes(part, data);
-    if (System.IO.File.Exists(local)) System.IO.File.Replace(part, local, null);
-    else System.IO.File.Move(part, local);
+    catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)  // a sync client or a virus scanner holds the file
+    {
+      return "Not pulled: file is locked or read-only: close the program holding it and press again. The copy here stays as it is.";
+    }
     return "Pulled " + team + ".json from GitHub" + at + "." + note;
   }
+
+  // ---- shared team name: the same in save_team_file.cs and pull_team_file.cs (Save, Pull and Check upload; the test battery checks it) ----
+  // "Jörg" gives joerg, "Team A" team_a, "x.json" x: umlauts spelled out, other accents dropped, a trailing .json removed, then
+  // only letters, digits, - and _ stay, so the name cannot point outside exchange/
+  static string TeamName(string text)
+  {
+    string t = (text ?? "").Trim().ToLowerInvariant().Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("ß", "ss");
+    t = new string(t.Normalize(NormalizationForm.FormD).Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
+    return Regex.Replace(Regex.Replace(t, @"\.json$", ""), "[^a-z0-9_-]+", "_").Trim('_');
+  }
+  // ---- end of the shared team name ----
 
   // a git clone on Windows has CRLF line ends where the file on GitHub has LF: compare with LF line ends only
   static bool SameText(byte[] a, byte[] b)

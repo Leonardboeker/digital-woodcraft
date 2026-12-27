@@ -702,7 +702,7 @@ Still open:
 
 | Step | When | What |
 |---|---|---|
-| 1 | by 22.12 | Open questions to the faculty and the robot lab. Order the hardware (`hardware_list.xlsx`); book the CNC |
+| 1 | as soon as possible | Open questions to the faculty and the robot lab. Order the hardware (`hardware_list.xlsx`); book the CNC |
 | 2 | 07.–08.01 | Cell survey: table size, pins, clamp pattern, reach. One or two modules? |
 | 3 | 08.–14.01 | Cut sheets 5, 6 and 4 first and dry-fit a stand block with a disc and its lock pin; then sheets 1–3. Build one module, one stand, one disc with its rim ring and one V-support. First test as the hybrid with LJ1's cradle: turning force, lift, wear, pin fit, V-support and wedges. Then the second stand and disc, scrap-log cuts |
 | 4 | 14.–20.01 | LJ3 station, transfer test LJ3 → LJ2; module 2 for long logs if needed |

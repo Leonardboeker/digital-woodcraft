@@ -117,7 +117,8 @@ The jig weighs about 38 kg: lift it with two people, using the hand holds.
 
 - **Saw loads are not proven.** The hand calculation gives about 7× margin for a chainsaw. But in an earlier IAAC thesis, a V-groove with ratchet straps held under milling, and then the work holding proved insufficient under a circular saw. Test the chainsaw on a scrap log first, re-tension the straps after the first cut, and cut only on the overhang (never between the cradles). Kickback is not covered.
 - **Accuracy:** expect about ±2 mm between scan and cut.
-- **Logs** up to Ø350 × 1.5 m weigh up to about 145 kg green. Plan how to lift them in.
+- **Logs** of Ø350 × 1.5 m weigh about 130 kg green (900 kg/m³); logs over 145 kg need a check first. Plan how to
+  lift them in.
 - **Still open:** the robot table's hole pattern (pins and clamps) and the robot cell. The master script works in robot coordinates and has no jig frame input yet; until it has one, move the design onto the probed points with Orient3Pt (see the main README).
 
 ## Background

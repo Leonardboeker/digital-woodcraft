@@ -25,7 +25,8 @@ change nothing here: they press **Pull tool set** in row 01 of the master before
    feeds and speeds. If they do not fit, for example another cutter diameter, a cut deeper than the mounted cutter
    reaches or a feed faster than the cell's tool set allows, it writes a line starting with **BLOCKED** and keeps the
    robot off: no live run (row 05), no RAPID file (row 06). Lines starting with `!` need a look but do not block, for
-   example a slower feed or another spindle rpm.
+   example a slower feed or another spindle rpm. A tool set that still reads `placeholder`, or tool loads that are
+   still comments, keep only the live run off: the check's second output, Live, needs `measured` and the loads.
 
 ## Who changes it, and how
 
@@ -39,8 +40,12 @@ Only the person responsible for the cell (faculty or the robot operator) changes
    show which TCP counts (`typed: …` or `file: …`). A mesh of each tool can be set there too:
    right-click the Mesh input > Set one Mesh, then Internalise data. An empty mesh input means the file's mesh.
 2. Press **Save tool set** in row 02. It writes the typed TCPs and the meshes into `tools/tool_set.json` and sets the
-   status to `measured`. The previous file is kept in `tools/_kept/`, so nothing is lost.
-3. Upload the file on the GitHub page: open `tools/`, Add file > Upload files, drop `tool_set.json`, Commit changes.
+   status to `measured`. The previous file is kept in `tools/_kept/`, so nothing is lost. With no TCP typed and no
+   mesh set it refuses (`Not saved: nothing in row 02 differs …`), so `measured` stands only for values really set. If
+   the file is locked or read-only (a sync client, a virus scanner), it says so and keeps the old file: close that
+   program and press again.
+3. Upload the file on the GitHub page: open `tools/`, Add file > Upload files, drop `tool_set.json`, keep Commit
+   directly to the main branch, Commit changes.
 4. Tell the teams: every team presses **Pull tool set** in row 01 of the master, plans again and saves its team file
    again. A team file saved with the old tool set is blocked at the robot where the difference matters.
 

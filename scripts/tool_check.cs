@@ -3,6 +3,8 @@
 // goes False: Run stays off and the RAPID file gets no program, while the simulation stays visible. A difference this
 // cell's simulation covers anyway, or a slower program, is a "!" line only. Loads: the lines of row 04; while they are
 // all comments, a "!" line asks for the tool loads.
+// Live is Ok and more: the tool set must read "measured" and the loads must be filled in. Only the live Run (row 05, over
+// RWS) uses Live; the simulation and the RAPID file (a pendant run at low override) keep Ok.
 // There is no "run anyway": mount the team's cutter, or the team plans again with this tool set.
 using System;
 using System.Collections.Generic;
@@ -28,9 +30,9 @@ public class Script_Instance : GH_ScriptInstance
     public bool Complete { get { return End != null && Sp != null && Sw != null && !new[] { Dia, Flute, Stick, SpNo, SwNo, Bar, Cut, Kerf }.Any(double.IsNaN); } }
   }
 
-  private void RunScript(List<object> Data, object Tools, List<object> Loads, ref object Ok, ref object Info)
+  private void RunScript(List<object> Data, object Tools, List<object> Loads, ref object Ok, ref object Live, ref object Info)
   {
-    Ok = false;
+    Ok = false; Live = false;
     string team = string.Join("\n", (Data ?? new List<object>()).Select(Txt).Where(s => s.Length > 0 && !Regex.IsMatch(s, "^(cell|op|task|PRC) ")));
     string here = Txt(Tools);
     if (team.Length == 0) { Info = "No team file loaded: pull one in row 01."; return; }
@@ -92,17 +94,21 @@ public class Script_Instance : GH_ScriptInstance
         note.Add("The team planned with tool set #" + t.Hash + " (" + t.Status + "), this cell has #" + h.Hash + " (" + h.Status + ")."
                  + (block.Count + warn.Count == 0 ? " The values checked here match." : ""));
     }
-    if ((Loads ?? new List<object>()).Select(Txt).Where(s => s.Length > 0).All(s => s.StartsWith("!")))
+    bool loads = (Loads ?? new List<object>()).Select(Txt).Any(s => s.Length > 0 && !s.StartsWith("!"));
+    if (!loads)
       warn.Add("! Tool load: row 04 holds only comments, so the robot moves the tools as if they weighed 0.001 kg. Fill in the"
                + " load of the controller's calibrated tools before the first run (README: before the first run).");
     if (h.Status != "measured") warn.Add("! The tool set here holds placeholder values: measure the TCPs, then press Save tool set in row 02.");
     Ok = block.Count == 0;
+    Live = block.Count == 0 && h.Status == "measured" && loads;
     var info = new List<string> { "Mount: " + (t.Label ?? h.Label) + (double.IsNaN(t.NeedStick) ? "" : ", sticking out at least " + F(t.NeedStick) + " mm")
                                   + "; spindle at " + F(h.Rpm) + " rpm." };
     info.AddRange(block.Select(b => "BLOCKED: " + b));
     info.AddRange(warn);
     info.AddRange(note);
-    info.Add(block.Count == 0 ? "Tools fit: Run (row 05) and the RAPID file (row 06) are free." : "Run and the RAPID file stay off until every BLOCKED line is solved.");
+    info.Add(block.Count > 0 ? "Run and the RAPID file stay off until every BLOCKED line is solved."
+           : Live != null && (bool)Live ? "Tools fit: Run (row 05) and the RAPID file (row 06) are free."
+           : "Tools fit: the simulation and the RAPID file (row 06) are free. The live Run (row 05) stays off until the tool set reads measured and the loads in row 04 are filled in.");
     Info = string.Join("\n", info);
   }
 

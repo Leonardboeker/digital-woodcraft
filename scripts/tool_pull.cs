@@ -97,8 +97,12 @@ public class Script_Instance : GH_ScriptInstance
     string at = " (main at " + commit.Substring(0, 7) + ", " + DateTime.Now.ToString("HH:mm") + ")";
     if (data == null) return "GitHub has no " + RepoPath + at + ": the tool set here stays as it is.";
     if (IOFile.Exists(file) && SameText(IOFile.ReadAllBytes(file), data)) return "The tool set here is already the newest one on GitHub" + at + ".";
-    string kept = Keep(file);
-    Write(file, data);
+    string kept;
+    try { kept = Keep(file); Write(file, data); }
+    catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)  // a sync client or a virus scanner holds the file
+    {
+      return "Not pulled: file is locked or read-only: close the program holding it and press again. The tool set here stays as it is.";
+    }
     wrote = true;
     return "Pulled the tool set from GitHub" + at + "." + kept;
   }

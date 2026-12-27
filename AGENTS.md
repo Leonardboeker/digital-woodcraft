@@ -1,7 +1,7 @@
 # AGENTS.md: guide for AI assistants
 
 This file is for an AI assistant (Claude, ChatGPT, Copilot, Cursor, Gemini and others) that someone points at this
-repo. People start with [README.md](README.md). This guide describes **version 0.16.6**.
+repo. People start with [README.md](README.md). This guide describes **version 0.16.7**.
 
 Start with section 1: who is asking decides what you say. Then section 2: the robot is real. The rest is a map of
 the repo. This file is the core of the guide: section 5 lists three more files with the details.
@@ -35,7 +35,7 @@ You cannot check the answer, so section 2 holds whoever asks.
 
 **The version.** The course works from a frozen release, a tag on the repo's Releases page named by the teacher, not
 `main`. A student who was not told which asks the instructor. Team files and the tool set still go through `main`.
-The top of the README says which version a copy is: if it is not 0.16.6, say that this guide may not fit it.
+The top of the README says which version a copy is: if it is not 0.16.7, say that this guide may not fit it.
 
 **What you can see.** Answer in plain words and name layers, groups and buttons exactly. `.gh` and `.3dm` files are
 binary: you cannot read them as text. What you know about the canvases comes from this guide, the README, the
@@ -88,8 +88,11 @@ do not know. Nothing in this repo is built or installed, and it holds no test su
     Lowering it is a question for the instructor.
   - *Approach distance (mm)* is the same: raising it is fine, lowering it is a question for the instructor.
 - **Rule 2, what the scripts enforce.** *12 SHARE* writes a team file only while *Valid* reads `True`, and *Valid*
-  reads `True` only while no line of *11 STATUS* starts with STOP. The operator's *03 TOOL CHECK* keeps Run
-  (row 05) and the RAPID file (row 06) off while one of its lines starts with `BLOCKED`. The operator's slider
+  reads `True` only while no line of *11 STATUS* starts with STOP, and a block feeding it that is switched off or
+  in error adds such a line. The operator's file keeps Run (row 05) and the RAPID file (row 06) off while a line of
+  *03 TOOL CHECK* starts with `BLOCKED` or *Cell Ok* in *03 TEAM FILE CHECK* reads `False` (the cell differs by
+  more than 5 mm, or no stock is on `DW::Stock`). The live Run also needs the tool check's *Live* (a measured tool
+  set and filled-in loads) and a *Valid* program. The operator's slider
   *Override speed (%)* starts at 10 % and goes up to 25 %; it scales the live run, and it does not reach a RAPID
   file. Everything else is done by people: mounting the cutter, clamping the log, the override on the pendant,
   the enabling device. This file stops nobody: an assistant that has not read it is not bound by it.
@@ -103,7 +106,8 @@ do not know. Nothing in this repo is built or installed, and it holds no test su
   README under "Limits of the checks".
   - **The cell as drawn.** PRC and *11 TOOL CLEARANCE* test the robot and simple stand-in shapes of the tools
     against the stock, the table and the jig in the Rhino file: the spindle as a cylinder with the collet nut's
-    radius, the chainsaw as a box for its motor and holder. A wider spindle housing, cables, hoses, straps, clamps
+    radius, the chainsaw as a box for its motor and holder that starts 40 mm in front of the flange (the first
+    40 mm are not tested). A wider spindle housing, cables, hoses, straps, clamps
     or anything else that is not in the file is not tested. A mesh set in the operator's file is drawn, not tested.
   - **No margin to the table and the jig.** *11 TOOL CLEARANCE* keeps the tools 10 mm from the wood. At the table
     and the jig only touching is a STOP: a tool that passes them 1 mm away is not flagged.
@@ -113,8 +117,9 @@ do not know. Nothing in this repo is built or installed, and it holds no test su
     cell. It takes the depth, wrist, wood and saw checks from the team file. Nothing proves that the team's master
     was unchanged.
   - **Placeholder tools.** Until the tools are measured, their sizes and TCPs are placeholders, and their loads are
-    0.001 kg. The operator's file shows a `!` line for both and does not block Run: only the operator's steps
-    before the first run keep them out of a live run.
+    0.001 kg. The operator's file shows a `!` line for both and keeps the live Run off until the tool set reads
+    `measured` and the loads are filled in. The simulation and the RAPID file still work with placeholders, and
+    `measured` only says that values were typed and saved, not that they are right.
   - **The chainsaw.** *08 SAW CHECK* tests the bar's sweep against the table and the jig, wood before the surface,
     the bar's reach and the bar tip in the wood. Kickback itself, the chain brake and a log that moves during the
     cut are not checked.
@@ -167,12 +172,13 @@ DW_Robot_Operator.gh                              tool check, simulation, run: o
 | Path | What it is | A student |
 |---|---|---|
 | `STUDENTS.md` | The student's page: the five steps on one page | follows it |
+| `SETUP.md` | What to install before the first session (Rhino 8, PRC), and a test on the example | follows it before the first session |
 | `README.md`, `CHANGELOG.md` | The guide for people, and what changed in each version | if they ask |
-| `rhino/DW_Template.3dm` | Start file: the `DW::` layers, the table and the jig (placeholders) | saves it under the team name, then draws |
+| `rhino/DW_Template.3dm` | Start file: the `DW::` layers, the table and the jig (placeholders) | saves it under the team name, imports the log, then draws |
 | `rhino/DW_Example.3dm` | Example log with one feature per layer | looks |
 | `grasshopper/DW_Master.gh` | The script each team uses: one row per operation, simulation, check, save | sets its inputs |
 | `grasshopper/DW_Robot_Operator.gh` | For the one person at the robot: tool check, simulation, run | changes nothing |
-| `grasshopper/DW_Design.gh`, `rhino/DW_Template_Assembly.3dm`, `rhino/DW_Example_Assembly.3dm` | The optional design script: an assembly of the log blocks L01 to L20 and its files | not in the first sessions |
+| `grasshopper/DW_Design.gh`, `rhino/DW_Template_Assembly.3dm`, `rhino/DW_Example_Assembly.3dm`, `rhino/DW_Playground.3dm` | The optional design script: an assembly of the log blocks L01 to L20, its files, and a playground with ten more test logs, L21 to L30 | not in the first sessions |
 | `docs/examples.md`, `rhino/DW_Example_Joints.3dm`, `grasshopper/DW_Joint_Blocks.gh` | Example joints for the design script, and blocks that draw them | not in the first sessions |
 | `grasshopper/DW_Design_SingleLog.gh`, `rhino/DW_Example_Design.3dm` | The earlier one-log design script and its example, kept | leaves them |
 | `tools/tool_set.json` | The one definition of the course's tools, explained in `tools/README.md` | never changes it |
@@ -236,27 +242,32 @@ Open the one that fits before you answer. If you cannot open it, say so, and do 
 ### `ASM::` layers: the optional design script
 
 The design script reads its own layers, `ASM::Logs`, `ASM::Drill`, `ASM::Pocket`, `ASM::Slot`, `ASM::Saw` and
-`ASM::Jig`. Only when the instructor has introduced it. What goes on each:
+`ASM::Jig`. Only when the instructor has introduced it. A log block that is off (its layer's light bulb, or hidden)
+is not in the assembly. What goes on each:
 [the design script and its `ASM::` layers](docs/agents-reference.md#the-design-script-and-its-asm-layers).
 
 ## 7. What a team does: five steps
 
 The page for students is [STUDENTS.md](STUDENTS.md): read it before you help, and use its steps. A team needs Rhino
-8 with Grasshopper, and PRC 1.817 with a licence for the master. Git is not needed. A question about installing that
-the README does not answer, such as the operating system or the PRC licence, goes to the instructor.
+8 with Grasshopper, and PRC 1.825 with a licence for the master; [SETUP.md](SETUP.md) says how to install them and
+how to test the laptop. Git is not needed. A question about installing that SETUP.md does not answer, such as the
+PRC licence, goes to the instructor.
 
 1. Get the template from the release the teacher named (Releases page, Source code ZIP), unpack it, open
    `rhino/DW_Template.3dm` and save it under the team name.
-2. Draw, in Rhino. Put the log on `DW::Stock` where the real log lies on the template's jig (the robot works in these
-   coordinates), then draw the cuts on the `DW::` operation layers (section 6).
+2. Draw, in Rhino. Import the log file the instructor handed out: the log lands on `DW::Stock` in the template's jig.
+   Do not move it (the robot works in these coordinates). Then draw the cuts on the `DW::` operation layers
+   (section 6).
 3. Check. Type `Grasshopper` in Rhino and open `grasshopper/DW_Master.gh`; keep it in its folder. It reads the layers
    by itself (F5 if a change does not show). *Valid* in *11 STATUS* must read `True`. Read every line of the
-   *Report*, the same lines as top left in the viewport: a `!` line does not block, but it asks for a look. Then
+   *Report*. The viewport shows only the first line, every `!` and STOP line and a count of the other OK lines. A `!`
+   line does not block, but it asks for a look. Then
    scrub the *Simulation* slider.
-4. Save, in *12 SHARE*. Type the team name into *Team name* and press **Save team file**: it writes
-   `exchange/<team>.json` ("Team A" becomes `team_a.json`). While *Valid* reads `False`, *Save info* says
+4. Save, in *12 SHARE*. Type the team name the instructor assigned (such as `team01`) into *Team name* and press
+   **Save team file**: it writes `exchange/<team>.json`. While *Valid* reads `False`, *Save info* says
    `Not saved: Valid in 11 STATUS must read True first.`
-5. Upload, on the repo's GitHub page: open `exchange/`, Add file, Upload files, Commit changes. Then press
+5. Upload, on the repo's GitHub page: open `exchange/`, Add file, Upload files, keep Commit directly to the main
+   branch, Commit changes. Then press
    **Check upload** in *12 SHARE*. Uploading needs write access: ask the instructor for it.
 
 Then the operator pulls the file, checks the tools and the cell, simulates and cuts (`DW_Robot_Operator.gh`). A team
@@ -288,14 +299,13 @@ more. Every input of a team is named here, with its group; start values, ranges 
 - *10 PROGRAM ORDER*: the numbered slots, and only when the order of the rows has to change
 - *12 SHARE INPUT*: *Team name*, and the buttons **Save team file** and **Check upload**
 
-**`DW_Design.gh`, block 04** (later)
+**`DW_Design.gh`** (later)
 
-- *04 INPUT*: *Active log*
+- *00 INPUT*, at the top left: *Active log*, *Team name*, and the button **Push the active log to the DW layers**
 - *04 CLAMPING INPUT*: *Clamping*. Leave it at *placeholder position on the jig*: the other choice,
   *three probed points*, needs points touched at the robot, so ask the instructor
 - *04 CURVE INPUT*: *Assignment distance (mm)*
 - *04 PILOT HOLE INPUT*: *Pilot hole depth (mm)*
-- *04 PUSH INPUT*: *Team name*, and the button **Push the active log to the DW layers**
 
 Everything else in these groups stays as it is: every *Tool Value* block and the yellow key panel beside it, the
 home pose sliders and the cell inputs in *10 ROBOT INPUT*, and all of *11 DEPTH CHECK INPUT*.

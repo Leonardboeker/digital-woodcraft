@@ -11,7 +11,8 @@ holds the PRC commands, the tool set the team planned with, what its cuts need f
 - The robot operator types the team's name in row 01 of `grasshopper/DW_Robot_Operator.gh` and presses **Pull from
   GitHub**: it fetches the file into this folder. A different copy that was here is first copied to `_kept/` (git
   leaves that folder out). Its row 03 checks the file against the tool set and the cell at the robot (the Tool check
-  keeps the robot off when the tools do not fit) and draws the team's operations over the cell.
+  keeps the robot off when the tools do not fit, Cell Ok when the cell does not) and draws the team's operations over
+  the cell.
 - Anybody can look at a team file in the browser, without Rhino: `viewer/` (see the main README).
 - `example.json` is the full example program (all rows of the master script on `rhino/DW_Example.3dm`, with
   `nc/example_pocket.nc` picked in row 09). Its time is the master's with that file picked; without it the master
@@ -27,9 +28,9 @@ The file is the JSON of PRC's Serialize Commands. Its optional data block (`data
 | `tools IAAC 2027-02 #0eec6960 (placeholder)` | The tool set the team planned with: its name, checksum and status, from Tool Lines in 12 SHARE (`tools/README.md`) |
 | `cutter diameter 10 mm, flute 40 mm, stickout 100 mm, …` | The cutter of that tool set, then one line each starting `spindle tool 1, TCP …` and `chainsaw tool 2, TCP …` |
 | `step down 5 mm, stepover 4 mm, feed 100 %` | The team's strategy from 01 STRATEGY |
-| `cuts need stickout 93.1 mm, flute 22 mm` | What the team's deepest cuts need from the cutter (11 DEPTH CHECK); the Tool check blocks a cutter with less |
-| `valid True, time 999 s` | Valid from 11 STATUS and the program time in the master |
-| `PRC 1.817.0.0` | The PRC build the team planned with |
+| `cuts need stickout 94.6 mm, flute 22 mm` | What the team's deepest cuts need from the cutter (11 DEPTH CHECK); the Tool check blocks a cutter with less |
+| `valid True, time 998 s` | Valid from 11 STATUS and the program time in the master |
+| `PRC 1.825.0.0` | The PRC build the team planned with |
 | `cell {"part": "Stock", "geometry": …, "view": …}` | One line per object on `DW::Stock`, `DW::Table` and `DW::Jig` |
 | `op {"layer": "DW::Pocket::depth 15", "color": [255, 127, 14], "geometry": …, "view": …}` | One line per drawn curve or saw surface that the rows cut |
 | `task {"id": "59927f4e", "op": "Pocket", "color": […]}` | Which row made the program tasks with this id |

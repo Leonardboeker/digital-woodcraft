@@ -3,7 +3,9 @@
 // stock, table and jig the team planned with (drawn over the cell from Rhino for a check by eye), compared with this
 // cell (Cell, from Cell Parts: scripts/cell_parts.cs). Team Operations beside it draws the operations the team drew
 // (scripts/team_operations.cs). Read File updates by itself when the file changes, e.g. after a pull, and this
-// component with it. The team's tools are compared by the Tool Check next to it (scripts/tool_check.cs), whose Ok gates the run.
+// component with it. The team's tools are compared by the Tool Check next to it (scripts/tool_check.cs). Ok: the cell
+// matches (within CellTol) and a stock is on DW::Stock. A second instance without the RAPID moves, Cell Ok, gates the run and the RAPID file
+// (this one reads the RAPID code, which Ok gates, so one component would be a cycle).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -16,17 +18,19 @@ using Rhino.Geometry;
 
 public class Script_Instance : GH_ScriptInstance
 {
+  static readonly CultureInfo IC = CultureInfo.InvariantCulture;
   const double CellTol = 5.0;  // mm between bounding-box corners before a part of the cell counts as different
   static readonly string[] Parts = { "Stock", "Table", "Jig" };
   static readonly Regex ToolLine = new Regex(@"^(tools|cutter|spindle|chainsaw|cuts need) ");  // shown by the Tool Check
 
-  private void RunScript(object File, List<object> Data, List<object> Rapid, object Time, object Cell, ref object TeamCell, ref object Info)
+  private void RunScript(object File, List<object> Data, List<object> Rapid, object Time, object Cell, ref object TeamCell, ref object Ok, ref object Info)
   {
+    Ok = false;
     var info = new List<string>();
     string path = Text(File);
     // the time of the file on this computer (unpacked or pulled), not when the team saved it
     if (System.IO.File.Exists(path))
-      info.Add("Team file " + System.IO.Path.GetFileName(path) + ", file time on this computer " + System.IO.File.GetLastWriteTime(path).ToString("dd.MM.yyyy HH:mm") + ".");
+      info.Add("Team file " + System.IO.Path.GetFileName(path) + ", file time on this computer " + System.IO.File.GetLastWriteTime(path).ToString("dd.MM.yyyy HH:mm", IC) + ".");
     // the moves the controller runs: one Move instruction per line of the RAPID program
     int moves = Regex.Matches(string.Join("\n", (Rapid ?? new List<object>()).Select(Text)), @"^\s*Move(L|J|C|AbsJ)\b", RegexOptions.Multiline).Count;
     double time = Num(Text(Time));
@@ -60,7 +64,7 @@ public class Script_Instance : GH_ScriptInstance
       if (geo != null && teamGeo.ContainsKey(part)) teamGeo[part].Add(geo); else unread++;
     }
     TeamCell = teamGeo.Values.SelectMany(g => g).ToList();
-    if (cellLines.Count == 0) info.Add("The team file carries no cell (saved before v0.11): check the stock and jig by eye.");
+    if (cellLines.Count == 0) info.Add("The team file carries no cell (saved before v0.11): check the stock and jig by eye. Run and the RAPID file stay off: let the team save again.");
     else
     {
       var mine = Parts.ToDictionary(p => p, p => new List<GeometryBase>());
@@ -79,17 +83,24 @@ public class Script_Instance : GH_ScriptInstance
       }
       info.Add(diff.Count == 0 ? "Cell: stock, table and jig match this cell (within " + CellTol + " mm)."
         : "! Cell differs. " + string.Join("; ", diff) + ". The team planned on the cell drawn in orange: move the log or jig, or let the team plan again.");
+      if (mine["Stock"].Count == 0) info.Add("! No stock on DW::Stock here: place the log first.");
+      bool ok = diff.Count == 0 && unread == 0 && mine["Stock"].Count > 0;
+      Ok = ok;
+      if (!ok) info.Add("Run (row 05) and the RAPID file (row 06) stay off until the cell matches, a stock is on DW::Stock and every object in the file is read.");
     }
 
     if (unread > 0) info.Add("! " + unread + " objects in the file could not be read.");
     Info = string.Join("\n", info);
+    // the instance whose Rapid pin has no wire is the gate (Cell Ok): its caption says what it decides
+    if (Component.Params.Input[2].SourceCount == 0) Component.Message = "Cell Ok: " + ((bool)Ok ? "True" : "False");
   }
 
   static JsonNode Parse(string s) { try { return JsonNode.Parse(s); } catch { return null; } }
   static GeometryBase FromJson(string s) { try { return s == null ? null : Rhino.Runtime.CommonObject.FromJSON(s) as GeometryBase; } catch { return null; } }
-  static string Text(object o) { return o is IGH_Goo g ? Convert.ToString(g.ScriptVariable()) ?? "" : Convert.ToString(o) ?? ""; }
-  static double Num(string s) { return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) ? v : double.NaN; }
-  static string Fmt(double v) { return v.ToString("0.#", CultureInfo.InvariantCulture); }
+  // invariant: a German or Spanish Rhino would write 999,3 and Num could not read it back
+  static string Text(object o) { return Convert.ToString(o is IGH_Goo g ? g.ScriptVariable() : o, IC) ?? ""; }
+  static double Num(string s) { return double.TryParse(s, NumberStyles.Float, IC, out double v) ? v : double.NaN; }
+  static string Fmt(double v) { return v.ToString("0.#", IC); }
 
   static BoundingBox Box(IEnumerable<GeometryBase> items)
   {

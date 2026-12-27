@@ -1,14 +1,14 @@
 # Digital Woodcraft – robot scripts
 
 Grasshopper scripts for the IAAC seminar **MAA01 2026/27 · Digital Woodcraft – Adaptive Fabrication for Irregular
-Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.16.6, see [CHANGELOG.md](CHANGELOG.md).
+Timber Streams** (faculty: Marielena Papandreou, Sheikh Rizvi Riaz). Version 0.16.7, see [CHANGELOG.md](CHANGELOG.md).
 
 You draw your cuts on the wood in Rhino, one layer per kind of cut. The master script turns them into PRC robot
 commands for the ABB IRB 6700. Every team sends its finished program through this repo to the one person at the robot.
 
 | You are | Start with |
 |---|---|
-| A student | [STUDENTS.md](STUDENTS.md): one page. Steps 1–3 are the first session, steps 4–5 (sharing) the second. |
+| A student | [SETUP.md](SETUP.md) before the first session, then [STUDENTS.md](STUDENTS.md): one page. Steps 1–3 are the first session, steps 4–5 (sharing) the second. |
 | The operator at the robot | [Many laptops, one robot](#many-laptops-one-robot), then [Tool set](#tool-set-one-file-for-all-tools) and [IAAC tools](#iaac-tools--placeholders-until-measured) |
 | A teacher | [Teaching with this repo](#teaching-with-this-repo): the first sessions, one live demo, a fixed version for the course |
 | An AI assistant | [AGENTS.md](AGENTS.md), its guide to this repo |
@@ -41,9 +41,10 @@ explained at the end, in [Words used here](#words-used-here).
 5. **Share.** Row 12 of the master saves the program as `exchange/<team>.json`, together with the tool set it planned
    with, the PRC build, the cell (stock, table and jig) and the operations you drew. You upload that one file on the
    GitHub page; no git needed.
-6. **Run.** The person at the robot pulls the team file in `DW_Robot_Operator.gh`. Its tool check keeps the robot off
-   when the team's tools do not fit the cell's tool set. It compares the PRC build and the cell with its own, draws the
-   team's operations over the cell, simulates the program and runs it, live over RWS or as a RAPID file.
+6. **Run.** The person at the robot pulls the team file in `DW_Robot_Operator.gh`. It keeps the robot off when the
+   team's tools or cell do not fit this cell, and the live run also waits for a measured tool set with its loads. It
+   compares the PRC build with its own, draws the team's operations over the cell, simulates the program and runs it,
+   live over RWS or as a RAPID file.
 7. **Look without Rhino.** The [viewer](#viewer-team-files-in-the-browser) shows any team file in the browser: the
    log and jig, the drawn operations and the robot paths, with a timeline.
 
@@ -111,29 +112,32 @@ so one file can hold pockets of several depths.
 ## Quick start for teams
 
 Teams start with [STUDENTS.md](STUDENTS.md). This longer list, for later, adds the tool set, the strategy and the
-program order. You need Rhino 8 with Grasshopper and PRC 1.817 (Robots in Architecture) with a licence. Git is not
-needed. For the upload in step 8 each team needs a GitHub account that the repo owner has added as a collaborator.
+program order. You need Rhino 8 with Grasshopper and PRC 1.825 (Robots in Architecture) with a licence:
+[SETUP.md](SETUP.md) says how to install them and test the laptop. Git is not needed. For the upload in step 8 each
+team needs a GitHub account that the repo owner has added as a collaborator.
 
 1. Get the course version: on the repo's GitHub page open **Releases**, take the version your teacher names, download
    **Source code (zip)** and unpack it ([a fixed version for the course](#teaching-with-this-repo)).
 2. Open `rhino/DW_Template.3dm` and save it under your team name (File → Save As). It holds the `DW::` layers and the
    cell: the robot table and the jig, placeholders until the real cell is measured. Then open
    `grasshopper/DW_Master.gh`.
-3. Put your log on `DW::Stock` and draw your features on the `DW::` layers (table above). Every row picks up its own
-   layer. `rhino/DW_Example.3dm` shows one feature per layer.
+3. Import the log file your teacher hands out (File → Import): the log lands on `DW::Stock` in the template's jig.
+   Do not move it: the robot works in these coordinates. Draw your features on the `DW::` layers (table above).
+   Every row picks up its own layer. `rhino/DW_Example.3dm` shows one feature per layer.
 4. The rows read the course's tools from `tools/tool_set.json`: the cutter, the spindle, the chainsaw, their feeds and
    speeds (see [Tool set](#tool-set-one-file-for-all-tools)). Press **Pull tool set** in row 01 when the course
    announces new tool values. Set how the rows cut in **01 STRATEGY**: step down, stepover, feed.
 5. Change the order of the rows in **10 PROGRAM ORDER** if you need another one.
-6. **Valid** in 11 STATUS must read `True`. Every check writes one line there and top left in the Rhino
-   viewport: OK (green), `!` (orange: look at it) or STOP (red). Valid reads `True` only without a STOP, and tags in the
-   viewport show where a line applies. The checks: every target reachable, no collision, no saw cut that cannot run, no
+6. **Valid** in 11 STATUS must read `True`. Every check writes one line there: OK (green), `!` (orange: look at it)
+   or STOP (red). Top left in the Rhino viewport you see the first line, every `!` and STOP line and a count of the
+   other OK lines. Valid reads `True` only without a STOP, and tags in the viewport show where a line applies.
+   The checks: every target reachable, no collision, no saw cut that cannot run, no
    cut deeper than the cutter reaches, no curve left out, nothing unread, at least one cutting path, and the wrist and
    tool tests of 11 TOOL CLEARANCE ([What 11 CHECK tests](#what-11-check-tests)). Scrub the Simulation slider in
    10 ROBOT INPUT.
-7. In **12 SHARE** type your team name and press **Save team file**. This writes `exchange/<team>.json` ("Team A"
-   becomes `team_a.json`), and only while Valid in 11 STATUS reads `True`. The script finds that folder from the .gh
-   file, so keep `DW_Master.gh` in `grasshopper/`.
+7. In **12 SHARE** type the team name your teacher gave you (such as `team01`) and press **Save team file**. This
+   writes `exchange/<team>.json`, and only while Valid in 11 STATUS reads `True`. The script finds that folder from
+   the .gh file, so keep `DW_Master.gh` in `grasshopper/`.
 8. Upload it: on the repo's GitHub page open `exchange/`, then **Add file → Upload files**, drop your team file,
    keep Commit directly to the main branch (a new branch or a pull request is not read) and press Commit changes.
    Uploading needs write access: the repo owner adds each team's GitHub account as a collaborator.
@@ -149,6 +153,11 @@ the robot path in the simulation. The second, about 30 to 60 minutes, adds steps
 teams and the robot: save the team file, upload it, and the operator runs it. Leave `DW_Design.gh` and the NC import
 (row 09) out until the teams have that path working: both are optional, and the master runs without them.
 
+**Before the first session.** Send [SETUP.md](SETUP.md) a week ahead: every student installs Rhino 8 and PRC and
+tests the laptop on the example, so the session does not start with installing. Hand out each team's log as a Rhino
+file with the log on `DW::Stock`, already placed in the template's jig, and give each team its name: `team01`,
+`team02` and so on. Collect one GitHub user name per team and add them as collaborators before the second session.
+
 **One live demo**, with `rhino/DW_Example.3dm` and `DW_Master.gh`. In the first session: Valid reads `True`; a
 pocket outline moved off the log makes it `False`, and undo makes it `True` again; a pocket drawn too deep stops it;
 the robot path in the simulation. In the second: Save team file, the upload page without committing, the viewer. Step
@@ -156,7 +165,7 @@ by step, with what the room sees: [docs/live_demo.md](docs/live_demo.md). Nobody
 rehearse it once.
 
 **A fixed version for the course.** main keeps changing; the course should not. Each version of the repo is also a
-release on its GitHub page (Releases, for example `v0.16.4`).
+release on its GitHub page (Releases, for example `v0.16.7`).
 - Before the first session, name one release. Students and the operator download that one (Source code, zip), so
   every laptop and the robot run the same scripts.
 - Uploads, **Pull tool set** and **Pull from GitHub** still go through main, whatever version was downloaded: the
@@ -253,10 +262,13 @@ All moves between two cuts are made in one place, so nobody has to think about t
 Row 11 checks the program in four ways. **11 CHECK** counts what makes it fail. **11 DEPTH CHECK** and **11 REAL
 DEPTH** test every cut against the cutter. **11 TOOL CLEARANCE** goes through PRC's simulation pose by pose (about
 every 10 mm of the tool tip, with poses added where the tool turns) and tests what PRC does not: the wrist, and the
-tools against the table, the jig and the wood. **11 STATUS** lists one line per check, in a panel and top left in the
-Rhino viewport: OK in green, `!` in orange (look at it; it does not block), STOP in red. Valid reads `True` only
-without a STOP, and only then can 12 SHARE save. Tags in the viewport mark where a line applies; right-click 11 STATUS
-> Preview hides them.
+tools against the table, the jig and the wood. **11 STATUS** lists one line per check in a panel: OK in green,
+`!` in orange (look at it; it does not block), STOP in red. Top left in the Rhino viewport stand the first line, every
+`!` and STOP line, and one green line that counts the other OK lines. Valid reads `True` only without a STOP, and only
+then can 12 SHARE save. A block that feeds this list and is switched off (locked) or in error writes no line of its
+own, so the status adds one for it: `STOP <name> failed or is switched off: <reason>`. Blocks further back are not
+covered: never switch a block off to make Valid read `True`. Tags in the viewport mark where a line applies;
+right-click 11 STATUS > Preview hides them.
 
 ![11 TOOL CLEARANCE and 11 STATUS](docs/img/row11_status.png)
 
@@ -280,6 +292,7 @@ without a STOP, and only then can 12 SHARE save. Tags in the viewport mark where
 | The cutter reaches every cut from its own side | – | the tool axis would pass more than 5 mm of wood beyond its cut |
 | Safe Moves Spindle, Safe Moves Chainsaw | – | a path it cannot read, or an input missing |
 | Motion check | – | it cannot read PRC's simulation |
+| *name* failed or is switched off | – | a block that feeds the status is locked or in error |
 
 **The limits are fixed.** They are named constants, not sliders, so nobody can loosen a safety check by dragging one.
 The motion limits sit at the top of `scripts/motion_check.cs` and `scripts/safe_moves.cs`, the depth limits are fixed
@@ -307,8 +320,8 @@ safety system, and they see only what is in the files:
 
 - **The cell as drawn.** PRC and 11 TOOL CLEARANCE test the robot and simple stand-in shapes of the tools against the
   stock, table and jig in the Rhino file: the spindle as a cylinder with the collet nut's radius, the chainsaw as a box
-  for its motor and holder. A wider spindle housing, cables, hoses, straps, clamps or anything else not in the file is
-  not tested.
+  for its motor and holder that starts 40 mm in front of the flange (the first 40 mm are not tested). A wider spindle
+  housing, cables, hoses, straps, clamps or anything else not in the file is not tested.
 - **No margin to the table and the jig.** 11 TOOL CLEARANCE keeps the tools 10 mm from the wood, but at the table and
   the jig only touching is a STOP: a tool that passes them 1 mm away is not flagged.
 - **The real log.** Nothing checks that the log on the table sits where the model says. The operator looks before
@@ -316,8 +329,9 @@ safety system, and they see only what is in the files:
 - **Team files are trusted.** The operator file runs PRC's simulation and the tool check again in its own cell, but
   takes the depth, wrist, wood and saw checks from the team file. Nothing proves that the team's master was unchanged.
 - **Placeholder tools.** Until the tools are measured, their sizes and TCPs are placeholders and their loads 0.001 kg.
-  The operator file shows a `!` for both and does not block Run: only the operator's steps before the first run keep
-  them out of a live run.
+  The operator file shows a `!` for both and keeps the live Run off until the tool set reads `measured` and the loads
+  are filled in. The simulation and the RAPID file still work with placeholders, and `measured` only says that values
+  were typed and saved, not that they are right: the operator's steps before the first run decide.
 - **The chainsaw.** 08 SAW CHECK tests the bar's sweep against the table and the jig, wood before the surface, the
   bar's reach and the bar tip in the wood. Kickback itself, the chain brake and a log that moves during the cut are
   not checked.
@@ -418,11 +432,12 @@ wrist and the tools, and **11 STATUS** lists every line with OK, `!` or STOP: Va
 the cutter in the tool set. Every cut: its depth plus 10 mm at most the stickout, or the collet nut hits the wood; a
 drill hole is as deep as its line is long. Pockets, contours and slots, inclined ones included: at most the flute
 length − 2 mm. A tilted drill line (tilt measured from the surface where it goes in) and an inclined slot also leave
-room for the nut, which comes nut radius × tan(tilt) closer to the wood on the tilted side. The depth of a pocket,
+room for the nut: at most stickout − 10 / cos(tilt) − nut radius × tan(tilt), because the nut comes nut radius ×
+tan(tilt) closer to the wood on the tilted side and the 10 mm are a true distance from it. The depth of a pocket,
 contour or slot is its layer's depth plus how far its point farthest from the stock lies off the surface; above the
 surface or below it, both count as deeper. A cut that is too deep turns red. **11 REAL DEPTH** draws a curve orange
 where it runs more than 5 mm off the stock: a warning, because there the cut is deeper or shallower than its layer
-says. The panel under the check says what the cuts need, for example `cuts need stickout 93.1 mm, flute 22 mm`: the
+says. The panel under the check says what the cuts need, for example `cuts need stickout 94.6 mm, flute 22 mm`: the
 team file carries this line to the robot operator's Tool check. 11 DEPTH CHECK does not read the NC path (09); 11 TOOL
 CLEARANCE tests the cutter there, pose by pose.
 
@@ -455,27 +470,36 @@ there is one. Nobody types a tool value into a script.
 - **Operator, row 02:** reads the same file with the same blocks. The measured TCPs go into three panels per tool,
   and **Spindle TCP** and **Chainsaw TCP** in 02 TOOL SET show which TCP counts: the typed one, or the file's while
   all three panels are empty. A mesh goes into each tool's Mesh input. **Save tool set** writes the TCPs and meshes
-  into the file (status `measured`); upload it to GitHub, and the teams pull it.
+  into the file (status `measured`); upload it to GitHub, and the teams pull it. It refuses when no TCP is typed
+  and no mesh set, so `measured` stands only for values really set, and it keeps the old file when the file is locked
+  or read-only.
 - **Operator, 03 TOOL CHECK:** compares the team file's tools with the cell's, and names the cutter to mount. A line
   starting with **BLOCKED** keeps Run (row 05) and the RAPID file (row 06) off: another cutter diameter or cutter end,
   too little stickout or flute for the team's cuts, a larger collet nut than the team planned with, other tool numbers,
   a shorter chainsaw bar or cutting length, a TCP more than 20 mm off, or a feed or speed faster than the cell's tool
   set allows (cutter feed and plunge, chainsaw feed and retract, approach). Mount the cutter the team planned with, or
-  let the team plan again with the cell's tool set. A line starting with `!` needs a look but does not block: a TCP 0.5
-  to 20 mm off (the simulation in this cell uses the cell's TCP, so Valid decides), another kerf, a longer bar, a
+  let the team plan again with the cell's tool set. A line starting with `!` needs a look but blocks neither the
+  simulation nor the RAPID file: a TCP 0.5 to 20 mm off (the simulation in this cell uses the cell's TCP, so Valid
+  decides), another kerf, a longer bar, a
   slower feed or speed, another spindle rpm (the program's first stop asks for the team's), placeholder values, row 04
   holding only comments (no tool loads yet, see [Many laptops](#many-laptops-one-robot)), or a team file saved before
-  0.14. A team file saved before 0.16 names no approach speed: the check says so and does not compare it.
+  0.14. A team file saved before 0.16 names no approach speed: the check says so and does not compare it. The check's
+  second output, **Live**, is True only without a BLOCKED line, with the tool set reading `measured` and the loads in
+  row 04 filled in: the live Run (row 05) needs Live, while the simulation and the RAPID file need only Ok, because a
+  RAPID file is run from the pendant at a low override.
 
 What each field means, who changes the file and how: `tools/README.md`.
 
 ## Many laptops, one robot
 
 One person sits at the robot, and everyone else keeps working on their own laptop. Each team writes only its own
-`exchange/<team>.json`, so nobody overwrites anybody else, as long as every team picks its own name. The file name is
-the team name in lower case; every run of characters other than a–z, 0–9, `-` and `_` becomes one `_`, and `_` at
-either end is dropped ("Team A" becomes `team_a.json`). Anyone can download the repo, but uploading needs write access:
-each team needs a GitHub account that the repo owner adds as a collaborator. The repo is public, so anyone can read
+`exchange/<team>.json`, so nobody overwrites anybody else, as long as every team uses only the name it was given
+(`team01`, `team02`, …). The file name is the team name in lower case, with ä, ö, ü and ß written as ae, oe, ue and
+ss, other accents dropped and a trailing `.json` removed; then every run of characters other than a–z, 0–9, `-` and
+`_` becomes one `_`, and `_` at either end is dropped ("Team A", "Süd 2" and "team01.json" become `team_a.json`,
+`sued_2.json` and `team01.json`). Save team file, Check upload and Pull use the same rule. Anyone can download the
+repo, but uploading needs write access: each team needs a GitHub account that the repo owner adds as a
+collaborator. The repo is public, so anyone can read
 the team files: keep names and anything private out of team names and layer names.
 
 - **Teams:** download the course version → work in `DW_Master.gh` → Save in row 12 → upload the team file → Check upload in
@@ -485,16 +509,22 @@ the team files: keep names and anything private out of team names and layer name
   master, and press **Pull from GitHub**.
   - Pull fetches `exchange/<team>.json` from the newest version of the repo on GitHub into your `exchange/` folder.
     It needs no git, no GitHub Desktop and no login, as the repo is public. If the copy already there differs, it is
-    first copied to `exchange/_kept/`, so nothing is lost. A full path in the Team panel opens a team file from
-    elsewhere, e.g. a USB stick. With a git clone, GitHub Desktop then lists the pulled file as changed; it is the
-    version from GitHub, so discard that change before you pull the repo.
+    first copied to `exchange/_kept/`, so nothing is lost; if the copy here is locked or read-only, Pull says so and
+    leaves it as it is. A full path in the Team panel opens a team file from elsewhere, e.g. a USB stick; quotes
+    around it, as Windows' Copy as path adds them, are fine. With a git clone, GitHub Desktop then lists the pulled
+    file as changed; it is the version from GitHub, so discard that change before you pull the repo.
   - **03 TOOL CHECK** compares the team's tools with the cell's tool set (row 02) and names the cutter to mount; a
-    line starting with BLOCKED keeps the robot off (see [Tool set](#tool-set-one-file-for-all-tools)).
+    line starting with BLOCKED keeps the robot off, and its output Live also needs a measured tool set and the loads
+    of row 04 (see [Tool set](#tool-set-one-file-for-all-tools)).
     In **03 TEAM FILE CHECK**, Team Cell lists the file's time on this computer (when it was unpacked or pulled, not
     when the team saved it), the number of moves, the program time in this cell and the team's strategy. A line
-    starting with `!` needs a look: another PRC build, or a cell that differs by more than 5 mm. The team's cell is
-    drawn in orange over yours, and Team Operations draws its operations in their layer colours, each layer with its
-    name above it. **03 SHOW INPUT** lists the operations: untick one to hide it.
+    starting with `!` needs a look, for example another PRC build. **Cell Ok** below it is the same script without
+    the RAPID moves (Team Cell reads those, so one block would be a cycle). It keeps Run (row 05) and the RAPID file
+    (row 06) off until the team's stock, table and jig match this cell within 5 mm, a stock lies on `DW::Stock` and
+    every object in the file was read; its caption reads `Cell Ok: True` or `Cell Ok: False`. A team file saved
+    before 0.11 carries no cell and stays blocked: let the team save it again. The team's cell is drawn in orange
+    over yours, and Team Operations draws its operations in their layer colours, each layer with its name above it.
+    **03 SHOW INPUT** lists the operations: untick one to hide it.
     The check follows the file: after a new Pull it updates by itself.
   - Mount the cutter the tool check names, check 04 against the controller, and Valid must read `True`. Scrub the
     simulation.
@@ -516,7 +546,8 @@ the team files: keep names and anything private out of team names and layer name
      (`tools/README.md`).
   2. Fill in the tool loads in **04 CONTROLLER TOOLS**: once the names of the controller's calibrated tools are known,
      remove the `!` in front of the two lines. While every line there starts with `!`, the robot moves the tools as if
-     they weighed 0.001 kg, and the tool check (03) shows a `!` line.
+     they weighed 0.001 kg, and the tool check (03) shows a `!` line. Until both steps are done, the tool check's Live
+     stays False and the live Run (row 05) stays off; the simulation and the RAPID file work before that.
 - **Operator, at the robot, every run:**
   1. Check that the log sits on the jig as drawn, the straps are tight and nothing lies in the path of the chainsaw.
   2. Start at a low override with the hand on the enabling device. The Override slider in 05 ROBOT INPUT scales every
@@ -525,9 +556,14 @@ the team files: keep names and anything private out of team names and layer name
   3. The program stops with a message on the pendant: set the spindle to the rpm it names, start it and press Start.
      At the tool change it stops again: spindle off, mount the chainsaw, start it, press Start. At the end it asks you
      to switch the tool off.
-  4. **05 live over RWS:** Run = True, and back to False after the run. Never save the file with Run on. The robot's
-     IP, user and password go into the core's settings (double-click the core); never save the file with the password.
+  4. **05 live over RWS:** set Run to True. The panel *Run allowed* shows `1` only while all four are open: the Run
+     toggle, the tool check's Live, Cell Ok and the program's Valid (row 06's core); otherwise the robot gets no
+     program. Set Run back to False after the run: a new Pull does not reset it. Never save the file with Run on. The
+     robot's IP, user and password go into the core's settings (double-click the core); never save the file with the
+     password.
   5. **06 RAPID file**, for a cell without RWS: double-click the core in 06, set Save File = True and pick a folder.
+     The program reaches the file only while the tool check's Ok and Cell Ok are True; a placeholder tool set does not
+     block it.
      PRC writes a `.mod` file. RobotWare 7.1 and later load modules as `.modx` in UTF-8: open the file in RobotStudio
      and save it (it converts the file), or save it as UTF-8 without BOM under the name `.modx` (RAPID overview, RW 7,
      section Modules). Both cores get the same program, so their times must match. The Override slider does not
@@ -582,23 +618,28 @@ You place your logs as blocks in an assembly, draw the joints between them on th
 at a time** onto the `DW::` layers, where `DW_Master.gh` reads it exactly as before. Every log is reduced once to a
 block; designing never reads a point cloud, but the fine scan travels with every placed copy.
 
+To try it out, open `rhino/DW_Playground.3dm`: ten test logs, L21 to L30, lie in the assembly already, as a log yard.
+Each lies on a layer of its own, so the layer's light bulb takes a log out of the assembly and back in.
+
 ![Design script canvas](docs/img/canvas_design.png)
 
 *Row 01 is switched off, so its wires show orange (no data), like every wire whose list is empty for the example.
 That is expected.*
 
-The script has four blocks, one row each, read top to bottom. Inside a row the data flows from left to right, and
-groups that work side by side stand one above the other. Blue groups hold what you set, each just before the group
-that uses it; the steps are grey, red groups write into the Rhino file and yellow ones only preview. Every wire
-inside a row is drawn, long ones faint. A list from a row above arrives at a small named box at the left edge of the
-group that reads it; that wire is hidden, so no wire runs between the rows. Select the box to see where it comes
-from.
+The script starts with *00 START HERE* at the top left: one blue group, *00 INPUT*, with what you touch while you
+work, *Active log*, *Team name* and the push button. Below it stand four blocks, one row each, read top to bottom.
+Inside a row the data flows from left to right, and groups that work side by side stand one above the other. Blue
+groups hold what you set, each just before the group that uses it; the steps are grey, red groups write into the
+Rhino file and yellow ones only preview. Wires are drawn inside a group only. What a group reads from another group
+arrives at a small named box at its left edge; that wire is hidden, so no wire runs between groups or through a
+caption. Select the box to see where it comes from.
 
 | Block | What it does |
 |---|---|
+| 00 START HERE | What you touch while you work: the log to cut next, your team name and the push |
 | 01 REDUCE | **Teachers only, switched off in the file.** Turns each scan on `DW::Scan` into a log block |
 | 02 LIBRARY | Lists the log blocks in the file: length, diameters, volume and source |
-| 03 FREE BLOCK | Reads what you placed and drew: blocks on `ASM::Logs`, joints on the other `ASM::` layers |
+| 03 FREE BLOCK | Reads what you placed and drew: blocks on `ASM::Logs` and its sublayers (a log that is off is left out), joints on the other `ASM::` layers |
 | 04 TO THE LAYERS | Takes the active log and its joints onto the jig, checks them and pushes them |
 
 Eight example joints, from a rafter pair to a cove as in a log cabin, drawn and simulated:
@@ -609,9 +650,14 @@ two log blocks.
 ### Quick start
 
 1. Open `rhino/DW_Example_Assembly.3dm`, then `grasshopper/DW_Design.gh`. For your own assembly start from
-   `rhino/DW_Template_Assembly.3dm` and save it under your team name.
+   `rhino/DW_Template_Assembly.3dm` and save it under your team name. To play first, open `rhino/DW_Playground.3dm`
+   and save it under another name: its ten logs L21 … L30 are placed already.
 2. **Place logs.** Set the layer `ASM::Logs` current, `Insert` a block (L01 … L20) and move and turn it with `Move`,
-   `Rotate`, `Rotate3D` or the Gumball. **Never scale or mirror a log**: 04 lists it and refuses to push it.
+   `Rotate`, `Rotate3D` or the Gumball. **Never scale or mirror a log**: 04 lists it and refuses to push it. A log
+   may also lie on a sublayer of `ASM::Logs`, as in the playground (`ASM::Logs::L21` …). **A log that is off is not
+   in the assembly:** switch its layer off with the light bulb, or `Hide` the block, and 03 no longer lists it, it
+   takes no joints and it cannot be pushed. Switch it on again and it is back. A joint that carries its log's name
+   waits for it; an unnamed curve goes to the nearest log that is on (see [Limits](#limits)).
 3. **Draw the joints** on the placed logs:
 
    | Joint | Draw | Layer | Becomes |
@@ -624,11 +670,12 @@ two log blocks.
    Add sublayers for other depths, for example `ASM::Pocket::depth 15`. A curve belongs to the placed log nearest
    to its middle (within 30 mm, set in *04 CURVE INPUT*); a drill line goes into every log it passes. Give an object
    a log's name (Properties, Name) to decide yourself. A saw surface without a name is not pushed.
-4. **Choose the log to cut** in *04 INPUT*: type its name into *Active log* (L01). The group *04 OPERATION -> LOG*
-   shows which log each drill line, curve and saw surface goes to. *04 STATUS* writes its lines top left in every
-   viewport: a STOP line (red) holds the push, a `!` line (orange) warns, a tag marks the drill line or curve a line
-   is about, and the OK line (green) says what goes out.
-5. In *04 PUSH INPUT* type your team name and press **Push the active log to the DW layers**; it works only while no
+4. **Choose the log to cut** in *00 INPUT*, at the top left of the canvas: type its name into *Active log* (L01).
+   The group *04 OPERATION -> LOG* shows which log each drill line, curve and saw surface goes to. *04 STATUS* writes
+   its status top left in every viewport (the first line, every STOP and `!` line, and a count of any other OK
+   lines): a STOP line (red) holds the push, a `!` line (orange) warns, a tag marks the drill line or curve a line is
+   about, and the OK line (green) says what goes out.
+5. In the same group type your team name and press **Push the active log to the DW layers**; it works only while no
    line says STOP. Then in `DW_Master.gh`: **F5**, check that Valid in 11 STATUS reads `True`, and type team and log
    into **12 SHARE**, for example `Team A L01`: one team file per log.
 6. **Next log:** change *Active log* and push again. A push replaces everything the last one wrote, the scan on
@@ -647,16 +694,21 @@ two log blocks.
   `DW::Pocket::depth …` and `DW::Slot::depth …` layers; saw surfaces on `DW::Saw`; the fine scan mesh of the log on
   `DW::Stock` (a hole starts at its surface); a copy of the log block on `ASM::Jig`.
 - **Pilot holes** start where the line enters the scan and go as deep as the wood, the *Pilot hole depth* and the
-  nut allow. A tilted line brings the collet nut closer to the wood: it gets at most stickout − 10 − nut radius ×
-  tan(tilt), the master's rule for inclined slots. Stickout and nut radius come from `tools/tool_set.json` through
-  two *Tool Value* blocks in *04 PILOT HOLE INPUT*, the same blocks as in the master (key in the yellow panel, value
-  under the block); they find `tools/` from the folder of the saved `.gh`, so keep `DW_Design.gh` in
-  `grasshopper/`. A line too steep for 10 mm of pilot hole is left out; 04 STATUS counts it and tags it.
+  nut allow. A tilted line brings the collet nut closer to the wood: it gets at most stickout − 10 / cos(tilt) −
+  nut radius × tan(tilt), rounded down to 0.1 mm to stay within the master's limit. The tilt is measured from the
+  surface where the line goes in (the angle between the line and the scan's surface normal there), so on sloping
+  wood an upright line counts as tilted too. The 10 mm are a true distance from the wood, so along a tilted line
+  they take 10 / cos(tilt) of the depth; the master's depth check uses the same rule. Stickout and nut radius come
+  from `tools/tool_set.json` through two *Tool Value* blocks in *04 PILOT HOLE INPUT*, the same blocks as in the
+  master (key in the yellow panel, value under the block); they find `tools/` from the folder of the saved `.gh`, so
+  keep `DW_Design.gh` in `grasshopper/`. A line too steep for 10 mm of pilot hole is left out; 04 STATUS counts it
+  and tags it.
 - **Checks before the push**, one STOP line each in *04 STATUS*: the active log is a block of this file, is placed
-  exactly once, is not scaled or mirrored, its clamping fits, its fine scan was found, it has something to push, and
-  each of its curves lies on the scan as the master tests it: at least one point at every eighth of the curve's
-  length within 5 mm, or the master would leave the curve out and stop (04 STATUS tags such a curve). The master's
-  own rules still apply: a pocket outline must be flat.
+  exactly once (a log that is off does not count), is not scaled or mirrored, its clamping fits, its fine scan was
+  found, it has something to push, and each of its curves lies on the scan as the master tests it: at least one
+  point at every eighth of the curve's length within 5 mm, or the master would leave the curve out and stop
+  (04 STATUS tags such a curve). The master's own rules still apply: a pocket outline must be flat. A block that
+  feeds 04 STATUS and is switched off or in error adds its own STOP line.
 - It uses Rhino 8's **Content Cache** (name `dw_design`): a new push replaces the objects of the last one and leaves
   everything else on those layers alone. Rhino must be idle: if a command runs, press Esc and push again.
 
@@ -667,17 +719,29 @@ two log blocks.
 2. In `DW_Design.gh` select the 01 groups and enable them (**Ctrl+E**; they are disabled so the file costs nothing
    for students). Set *Source of the clouds* in *01 SOURCE INPUT* to *scan*.
 3. Press **Store the logs as blocks** at the end of row 01. Each centre line runs from the thick end of the log to
-   the thin end, however the cloud lies. Each log becomes three blocks: `L21` (curves, reference points, User Text
-   `id`, `length_mm`, `diameter_max_mm`, `diameter_min_mm`, `volume_m3`, `source`) with `L21 scan` (the cloud) and
-   `L21 mesh` (the fine mesh) inside, on hidden layers. A log is stored once; to redo one, delete its three blocks
-   first.
+   the thin end, however the cloud lies. The rings stand where the log is whole: at least 10 mm inside the sawn
+   ends, and further in where an end is tilted or stepped (*01 SAWN ENDS*). Each log becomes three blocks: `L21`
+   (curves, reference points, User Text `id`, `length_mm`, `diameter_max_mm`, `diameter_min_mm`, `volume_m3`,
+   `source`) with `L21 scan` (the cloud) and `L21 mesh` (the fine mesh) inside, on hidden layers. A log is stored
+   once; to redo one, delete its three blocks first.
 4. Disable the 01 groups again (**Ctrl+D**), then delete the clouds on `DW::Scan`: they live on in the blocks.
 5. Mark the three reference points on the log right after the scan (two on the top line, one 45° round the log),
    so they can be probed at the robot.
 
 ### Limits
 
-- **Synthetic logs only so far:** L01 – L20 are generated test logs, not scans (User Text `source = synthetic`).
+- **Synthetic logs only so far:** L01 – L20 and the playground's L21 – L30 are generated test logs, not scans (User
+  Text `source = synthetic`). L21 – L30 are made to behave more like a scan: bark with furrows, sawn branch stubs,
+  oval and slightly bent, sawn ends with checks.
+- Grasshopper's query does not notice a layer's light bulb by itself. A Geometry Pipeline beside it in
+  *03 PLACED LOGS* makes it look again; its wire carries no data and shows orange. *Count hidden logs* in the same
+  group (`False`) decides whether a log that is off still counts.
+- **An unnamed curve belongs to the nearest log that is on.** Switch a log off, and an unnamed curve drawn on it can
+  go to a log that touches it there and be pushed with that log; the OK line then counts one curve more. A joint
+  that carries its log's name (Properties, Name) stays with its log. So name the joints where logs touch before you
+  switch logs off, and read *04 OPERATION -> LOG* before you push.
+- A master that was open in another Grasshopper tab during the push can miss a cut of a kind its layer did not hold
+  before, the first saw surface for example. So press **F5** in the master after every push, as step 5 says.
 - A real scan with a million points makes big files: every log block carries its cloud.
 - Joints are mapped onto the master's operations one to one; nothing checks whether two logs really fit.
 - The reference points are computed, not picked; the probed clamping has not met a real log yet.
@@ -687,7 +751,9 @@ two log blocks.
   Tested in Rhino 8.
 
 The earlier single-log proposal is kept as `grasshopper/DW_Design_SingleLog.gh` with `rhino/DW_Example_Design.3dm`;
-[this picture](docs/img/design_cloud_to_cuts.png) shows what it does.
+[this picture](docs/img/design_cloud_to_cuts.png) shows what it does. Its log can land the other way round on the
+jig from one push to the next: in one of twelve test pushes a saw cut of the example then failed the master's saw
+check (the bar tip ends in the wood). The master stops such a program; push again.
 
 ## Log jig (`jig/`)
 
@@ -749,7 +815,9 @@ the tools are measured at the cell.
 - **Tool shapes:** both tools are simple stand-in solids until a real mesh is set, and the checks keep testing the
   stand-ins after that: a set mesh is drawn, not tested. The spindle's stand-in is a cylinder with the collet nut's
   radius from the tool set (`cutter.nut_radius`), so PRC and 11 TOOL CLEARANCE follow a changed nut; the chainsaw's
-  is a box for its motor and holder. In the operator file, 02 SPINDLE
+  is a box for its motor and holder. The box starts 40 mm in front of the flange face: right at the flange, PRC 1.825
+  counts it as colliding with the robot's own wrist. The 40 mm are a stand-in until the holder is measured. In the
+  operator file, 02 SPINDLE
   INPUT and 02 CHAINSAW INPUT each have a Mesh input: model the tool with its holder as one mesh on a flange at the
   world origin (Z out of the flange, in mm), right-click the input > Set one Mesh, then Internalise data. **Save tool
   set** writes the meshes into `tools/tool_set.json`, so every copy of the repo gets them with the next Pull. Keep the
@@ -773,6 +841,7 @@ stays past the far side.*
 | Path | What it is |
 |---|---|
 | `STUDENTS.md` | The student sheet: the five steps of the first sessions, on one page |
+| `SETUP.md` | What to install before the first session: Rhino 8 and PRC, the course files, a test, a GitHub account per team |
 | `AGENTS.md`, `CLAUDE.md` | The guide for AI assistants; `CLAUDE.md` is one line that imports it for Claude Code |
 | `docs/agents-checks.md`, `docs/agents-reference.md`, `docs/agents-problems.md` | The guide's details: what each check means, names and files, common problems |
 | `docs/live_demo.md` | The live demo step by step, split over the two sessions |
@@ -786,12 +855,13 @@ stays past the far side.*
 | `rhino/DW_Example.3dm` | Example log with one feature per layer |
 | `rhino/DW_Template_Assembly.3dm` | Start file for `DW_Design.gh`: 20 **synthetic** log blocks, `ASM::` layers |
 | `rhino/DW_Example_Assembly.3dm` | Example for `DW_Design.gh`: three **synthetic** logs placed, with joints |
+| `rhino/DW_Playground.3dm` | Playground for `DW_Design.gh`: ten more realistic **synthetic** logs, L21 – L30, placed as a log yard, each on its own sublayer of `ASM::Logs` |
 | `rhino/DW_Example_Joints.3dm` | The eight example joints on **synthetic** log blocks, and two spare logs for the joint blocks |
 | `rhino/DW_Example_Design.3dm` | Example for `DW_Design_SingleLog.gh`: a **synthetic** test cloud on `DW::Scan` |
 | `nc/example_pocket.nc` | Example 3-axis G-code (a pocket in the example log) |
 | `tools/tool_set.json` | Course tools: cutter, spindle, chainsaw, feeds, speeds, TCPs, meshes (`tools/README.md`) |
 | `scripts/tool_value.cs`, `scripts/tool_pull.cs`, `scripts/tool_lines.cs`, `scripts/tool_tcp.cs`, `scripts/tool_save.cs` | Source of the tool blocks: Tool Value, Pull Tool Set, Tool Lines, Spindle TCP and Chainsaw TCP, Save Tool Set (`tools/README.md`) |
-| `scripts/safe_moves.cs`, `scripts/motion_check.cs`, `scripts/viewport_status.cs` | Source of the master's travel moves (Safe Moves), the tool clearance test (Motion Check) and the status list in the viewport (Viewport Status, also 04 STATUS of `DW_Design.gh`) |
+| `scripts/safe_moves.cs`, `scripts/motion_check.cs`, `scripts/viewport_status.cs` | Source of the master's travel moves (Safe Moves), the tool clearance test (Motion Check) and the status in the viewport (Viewport Status, also 04 STATUS of `DW_Design.gh`) |
 | `scripts/tool_check.cs`, `scripts/nc_reader.cs`, `scripts/cell_parts.cs`, `scripts/save_team_file.cs`, `scripts/pull_team_file.cs`, `scripts/team_cell.cs`, `scripts/team_operations.cs` | Source of the other C# components (tool check, NC import, the cell for the team file, team file save, pull and upload check, team file check, the team's drawn operations) |
 | `exchange/` | Team programs as JSON, one file per team; what a file holds: `exchange/README.md` |
 | `viewer/` | Team file viewer for the browser (three.js) |
@@ -832,7 +902,7 @@ stays past the far side.*
 
 | Word | Meaning here |
 |---|---|
-| PRC | The Grasshopper plug-in that simulates the robot and writes its program (version 1.817 here). |
+| PRC | The Grasshopper plug-in that simulates the robot and writes its program (build 1.825 here, see [SETUP.md](SETUP.md)). |
 | RAPID | ABB's robot language. Row 06 of the operator file writes the program as a RAPID file for the controller. |
 | RWS | Robot Web Services, ABB's network link. Row 05 of the operator file runs the program live over it. |
 | TCP | Tool centre point: the point and direction at the tool's tip that the robot moves along the paths. Each tool has its own, measured on the controller. |
@@ -847,6 +917,7 @@ stays past the far side.*
 | Stand-in shape | A simple solid (cylinder, box) that stands for a tool in the checks until the real tool is measured. |
 | Valid | The master's result in 11 STATUS: `True` only without a STOP. Only then can a team file be saved. |
 | OK, !, STOP, BLOCKED | Status words: fine; look at it; the program stops here; the operator file keeps the robot off. |
+| Live, Cell Ok | The operator file's gates: the tool check's Live (nothing BLOCKED, a measured tool set, tool loads filled in) and Cell Ok (the team's cell matches this one within 5 mm, a stock lies on `DW::Stock`). The live Run needs both; the RAPID file needs Cell Ok and the tool check's Ok. |
 | Collet, collet nut | The clamp that holds the cutter in the spindle, and the nut that tightens it. The nut is wider than the cutter. |
 | Stickout | How far the cutter sticks out of the collet. |
 | Flute length | The cutting part of the cutter. Above it the shank does not cut. |
@@ -858,7 +929,7 @@ stays past the far side.*
 | Point cloud, registration | The scan as points. Registering moves them into the jig's frame. |
 | ArUco marker | A printed square code that scan software finds, to locate the jig. |
 | Block | A Rhino block instance. In `DW_Design.gh` each log is one. |
-| Release | A fixed version of the repo, named like `v0.16.4`, on the repo's Releases page. The course uses one, so that everyone runs the same scripts. |
+| Release | A fixed version of the repo, named like `v0.16.7`, on the repo's Releases page. The course uses one, so that everyone runs the same scripts. |
 
 ---
 
