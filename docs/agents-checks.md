@@ -3,7 +3,7 @@
 This file belongs to [AGENTS.md](../AGENTS.md), the guide for AI assistants in this repo. Read that first: its
 section 2 holds the safety rules, and they hold for everything here. Names are written as there: code font for a
 file, a layer, a key, a command or a message, italics for a name on a Grasshopper canvas, bold for a button. This file
-describes **version 0.16.7**.
+describes **version 0.16.8**.
 
 - [What the checks cover in this version](#what-the-checks-cover-in-this-version): the lines of both status
   lists, the moves between the cuts, the fixed limits, NC files, the operator's checks.
@@ -21,38 +21,43 @@ off.
 ### The master: *11 STATUS*
 
 One line per check in the panel *Report*. Top left in the Rhino viewport stand the first line, every `!` and STOP
-line, and one green line that counts the other OK lines (`OK 15 more checks`). *Valid*
-reads `True` only without a STOP, and only then can *12 SHARE* save. Tags in the viewport mark where a line applies.
+line, and one green line that counts the other OK lines (`OK 16 more checks`). *Valid* reads `True` only without a
+STOP and once PRC has answered for the program as it is now, and only then can *12 SHARE* save. Tags in the viewport
+mark where a line applies.
 
 | Line in *11 STATUS* (shortened, as in the README) | `!` when | STOP when |
 |---|---|---|
 | Cutting paths | – | there is none |
-| Curves not on the stock, left out (magenta) | – | one or more |
+| Curves left out, magenta (not on the stock, not flat, not closed, crossing themselves or too narrow for the cutter) | – | one or more |
 | Curves cut deeper or shallower than their layer says, more than 5 mm off the stock (orange, *11 REAL DEPTH*) | one or more | – |
 | Saw cuts that cannot run (*08 SAW CHECK*) | – | one or more |
 | Cuts deeper than the cutter reaches (*11 DEPTH CHECK*) | – | one or more |
-| Objects on unknown DW layers, with unreadable depth names or saw lines | – | one or more |
+| Objects on unknown DW layers, with unreadable depth names or of the wrong kind | – | one or more |
 | Robot positions colliding; robot positions out of reach (PRC) | – | one or more |
 | Robot positions near a singularity (PRC) | one or more | – |
-| NC file (*09 NC READER*, only when one is picked) | moves faster than the master's feed: capped and counted | a rapid move (G0) ends below the NC zero or passes through the log; no cutter feed in the tool set |
+| NC file (*09 NC READER*, only when one is picked) | moves faster than the master's feed: capped and counted; words it skips (G41, G92 and others) | a rapid move (G0) ends below the NC zero or passes through the log; a canned cycle (G73–G89), an arc in G18 or G19, an arc without I, J or R, a decimal comma; no such file; no cutter feed in the tool set |
 | Wrist A5 | closer than 20° to straight | closer than 10° |
 | A4 or A6 near its end stop | – | within 5° |
 | Wrist winding: A4 or A6 within a tool block | beyond 90° | beyond 180° |
-| No tool touches the table or the jig | – | any part of a tool touches them: cutter or bar, collet nut, spindle body, saw motor or holder |
+| No tool touches the table or the jig | nothing lies on `DW::Table` or `DW::Jig` | any part of a tool touches them: cutter or bar, collet nut, spindle body, saw motor or holder |
 | The stock mesh is not closed | it has holes (a scan): the two wood tests below may miss cuts | – |
 | Only the cutter and the bar go into the wood | – | the rest of a tool comes closer than 10 mm |
 | The cutter reaches every cut from its own side | – | the tool axis would pass more than 5 mm of wood beyond its cut |
 | Safe Moves Spindle, Safe Moves Chainsaw | – | a path it cannot read, or an input missing |
+| PRC has simulated this program | no answer from PRC yet for the program as it is now: Valid stays `False` | – |
 | Motion check | – | it cannot read PRC's simulation |
+| *name* failed or is switched off | – | a block the status depends on is locked or in error, however far back it sits |
 
-The first eight rows are the nine counts of *11 CHECK*: colliding and out of reach are two lines. The rows from
-"Wrist A5" to "The cutter reaches", and the last row, come from *11 TOOL CLEARANCE*: it goes through PRC's
-simulation pose by pose and tests what PRC does not test. PRC itself checks reach and collisions for the robot and
-each tool's stand-in body, not for the cutter or the bar. The Safe Moves row comes from *10 TRAVEL MOVES*.
+The first eight rows are the nine counts of *11 CHECK*: colliding and out of reach are two lines. The rows from "Wrist
+A5" to "The cutter reaches", and "Motion check", come from *11 TOOL CLEARANCE*: it goes through PRC's simulation pose
+by pose and tests what PRC does not test. "PRC has simulated this program" comes from the block *Simulation State*:
+PRC calculates in the background, and a result counts only for the program it was made from. PRC itself checks reach
+and collisions for the robot and each tool's stand-in body, not for the cutter or the bar. The Safe Moves row comes
+from *10 TRAVEL MOVES*.
 
-Four rows give a line only when there is something to say: the NC file when one is picked, the end stops and the
-motion check as a STOP, the stock mesh as a `!`. In the example none of the four applies, so its list has 16
-lines: the nine counts, five lines of *11 TOOL CLEARANCE* and the two Safe Moves lines.
+Five rows give a line only when there is something to say: the NC file when one is picked, the end stops, the motion
+check and a failed block as a STOP, the stock mesh as a `!`. In the example none of them applies, so its list has 17
+lines: the nine counts, the line on PRC's answer, five lines of *11 TOOL CLEARANCE* and the two Safe Moves lines.
 
 ### The design script: *04 STATUS*
 
@@ -68,10 +73,10 @@ lines, here with L01 as the active log:
 - `STOP Nothing to push: L01 has no drill line, curve or saw surface`
 - `STOP Curves off the scan (over 5 mm): 1. The master would stop: move them onto the log or delete them`
 
-A block that feeds the status (a line, the check behind it, or one of the three that sort the lines) and is switched
-off (locked) or in error adds a STOP line of its own and holds the push. The line names the block, for example
-`STOP Check: log placed once failed or is switched off: it is locked`. Blocks further back, such as the pilot-hole
-chain behind a check, are not covered: never switch a block off to get a push through.
+A block that the status depends on, however far back it sits, adds a STOP line of its own and holds the push when it
+is switched off (locked) or in error. The line names the block, for example
+`STOP Check: log placed once failed or is switched off: it is locked`. Never switch a block off to get a push
+through.
 
 One line only warns: `! 1 drill line(s) too steep for the nut, left out`. The OK line says what goes out, and the
 last line names the next steps in the master ([How to check a result](#how-to-check-a-result)).
@@ -81,15 +86,15 @@ last line names the next steps in the master ([How to check a result](#how-to-ch
 They are made in one place, *10 SAFE MOVES* and *10 TRAVEL MOVES*, not row by row.
 
 - Every path enters and leaves through the safe plane: the top of all stock objects plus the safe height.
-- The tool turns only at its travel height: the top of the stock and jig + the reach of the tool (the farthest
-  point of its shape from the TCP) + the safe height. Up there no part of the tool can touch the stock or the jig,
-  whichever way it points.
+- The tool turns only at its travel height: the top of the stock and jig + the reach of the tool (the farthest point
+  of its shape from the TCP) + the safe height. Up there no part of the tool's stand-in shape can touch the stock or
+  the jig, whichever way it points.
 - Between two paths that point the same way (within 1°) the tool crosses at safe height. Between two paths that
   point different ways the tool goes straight up to the travel height, across, turns on the spot above the next
   path and goes straight down into it.
 - Each tool block starts with a joint move from home to its travel height above its first path, already turned that
   way. It ends straight up before the tool goes home.
-- In the example the spindle travels at 1,333 mm (980 + 303 + 50) and the chainsaw at 1,815 mm (980 + 785 + 50).
+- In the example the spindle travels at 1,360 mm (1,007 + 303 + 50) and the chainsaw at 1,825 mm (1,007 + 768 + 50).
   Each of the two Safe Moves lines in *11 STATUS* shows its sum.
 - The spindle's tool X axis is level and points from the middle of the stock toward the robot base, in every
   spindle row and in the NC file (*02 SPIN DIRECTION*). One direction for all cuts keeps the wrist from turning
@@ -141,22 +146,25 @@ line that starts with `BLOCKED` keeps Run (row 05) and the RAPID file (row 06) o
   20 mm off, or a feed or speed faster than the cell's tool set allows (cutter feed and plunge, chainsaw feed and
   retract, approach). The operator mounts the cutter the team planned with, or the team pulls the tool set and plans
   again.
-- `!`: a slower feed or speed, or another spindle rpm. The program's first stop asks for the team's rpm.
+- `!`: a slower feed or speed, or another spindle rpm (the program's first stop asks for the team's), a TCP 0.5 to
+  20 mm off, another kerf, a longer bar, a tool set that still reads `placeholder`, or a missing tool load in row 04.
 - A team file saved before 0.16 names no approach speed: the check says so and does not compare it.
 - *Live*, the tool check's second output, is `True` only without a `BLOCKED` line, with the tool set reading
-  `measured` and the loads in row 04 filled in. The live Run (row 05) needs *Live*; the simulation and the RAPID file
-  need only *Ok*.
+  `measured`, the loads of both tools filled in in row 04, and a team file that names its tool set. The live Run
+  (row 05) needs *Live* and *Cell Ok*. The RAPID file (row 06) needs *Ok* and *Cell Ok*: with placeholder tools it is
+  for RobotStudio only, not for the robot. The simulation always runs.
 
 ### The operator's cell check: *Cell Ok*
 
 In *03 TEAM FILE CHECK*, *Cell Ok* is the Team Cell script once more, without the RAPID moves. It reads `True` when
 the team's stock, table and jig match this cell within 5 mm, a stock lies on `DW::Stock` and every object in the team
-file was read; its caption shows `Cell Ok: True` or `Cell Ok: False`. Run (row 05) and the RAPID file (row 06) stay
-off while it reads `False`. A team file saved before 0.11 carries no cell, so it stays `False`: the team saves it
-again.
+file was read. It compares the outer box of each, not its shape. Its caption shows `Cell Ok: True` or `Cell Ok:
+False`. Run (row 05) and the RAPID file (row 06) stay off while it reads `False`. A team file saved before 0.11
+carries no cell, so it stays `False`: the team saves it again.
 
 The live Run needs all four: the *Run* toggle, the tool check's *Live*, *Cell Ok* and the program's *Valid*. The
-panel *Run allowed* in row 05 shows `1` when they are all open.
+panel *Run allowed* in row 05 shows `1` when they are all open. The block *Run Latch* switches the toggle off when one
+of the other three is closed, or when another team file or tool set is loaded: a run never starts again on its own.
 
 ### What the operator's file checks again, and what it takes from the team file
 
@@ -193,28 +201,31 @@ STOP says that the checks passed. It does not say that the program is safe: name
 
 **In `DW_Master.gh`**
 
-- *11 STATUS*, panel *Valid*: `True` or `False`. It reads `True` only while no line of the list starts with STOP.
+- *11 STATUS*, panel *Valid*: `True` or `False`. It reads `True` only while no line of the list starts with STOP and
+  PRC has answered for the program as it is now.
 - Panel *Report*: the list, one line per check. The viewport shows the first line, every `!` and STOP line (orange
-  and red) and one green line, `OK 15 more checks`, for the other OK lines; with all 16 OK it shows two lines. For
-  `rhino/DW_Example.3dm` without an NC file *Report* has 16 lines, all OK:
+  and red) and one green line, `OK 16 more checks`, for the other OK lines; with all 17 OK it shows two lines. For
+  `rhino/DW_Example.3dm` without an NC file *Report* has 17 lines, all OK:
   - `OK Cutting paths: 18 with the spindle, 1 with the chainsaw`
-  - `OK Curves not on the stock, left out (magenta): 0`
+  - `OK Curves left out, magenta (not on the stock, not flat, not closed, crossing themselves or too narrow for the
+    cutter): 0`
   - `OK Curves cut deeper or shallower than their layer says, more than 5 mm off the stock (orange): 0`
   - `OK Saw cuts that cannot run (red, see 08 SAW CHECK): 0`
   - `OK Cuts deeper than the cutter reaches (red, see 11 DEPTH CHECK): 0`
-  - `OK Objects on unknown DW layers, with unreadable depth names or saw lines: 0`
+  - `OK Objects on unknown DW layers, with unreadable depth names or of the wrong kind (red tags): 0`
   - `OK Robot positions colliding: 0`
   - `OK Robot positions out of reach: 0`
   - `OK Robot positions near a singularity (PRC): 0`
-  - `OK Wrist A5 stays at least 29 deg from straight (! below 20, STOP below 10 deg)`
-  - `OK Wrist winding: within each tool block A4 turns at most 12 deg, A6 at most 33 deg (! beyond 90, STOP beyond
+  - `OK PRC has simulated this program`
+  - `OK Wrist A5 stays at least 51 deg from straight (! below 20, STOP below 10 deg)`
+  - `OK Wrist winding: within each tool block A4 turns at most 30 deg, A6 at most 30 deg (! beyond 90, STOP beyond
     180 deg)`
   - `OK No tool touches the table or the jig`
   - `OK Only the cutter and the bar go into the wood; the rest of each tool stays 10 mm clear`
   - `OK The cutter reaches every cut from its own side and goes at most 80 mm into the wood`
-  - `OK Safe Moves Spindle: travel height 1333 mm = top of the stock and jig 980 + tool reach 303 + safe height 50;
-    18 paths, 2 turns up there`
-  - `OK Safe Moves Chainsaw: travel height 1815 mm = top of the stock and jig 980 + tool reach 785 + safe height 50;
+  - `OK Safe Moves Spindle: travel height 1360 mm = top of the stock and jig 1007 + tool reach 303 + safe height 50;
+    18 paths, 3 turns up there`
+  - `OK Safe Moves Chainsaw: travel height 1825 mm = top of the stock and jig 1007 + tool reach 768 + safe height 50;
     1 path, 0 turns up there`
 - With an NC file picked, its line follows the counts, for example
   `OK NC file: no move faster than the tool set's cutter feed (20 mm/s)`.
@@ -225,14 +236,16 @@ STOP says that the checks passed. It does not say that the program is safe: name
 - The first line counts robot paths, not drawn objects. A drill hole or a saw cut is one path. A pocket, a contour
   or a slot is one path for every depth pass. In the example assembly: 2 pilot holes, and a pocket 15 mm deep in
   passes of 5 mm, give 2 + 3 = 5.
-- In the viewport, magenta is a curve that was left out. Red is a saw cut that cannot run, or a cut that is too
-  deep. Orange is a curve that runs more than 5 mm off the stock. Red tags mark the poses a STOP line of
-  *11 TOOL CLEARANCE* is about.
+- In the viewport, magenta is a curve that was left out. Red is a saw cut that cannot run, or a cut that is too deep.
+  Orange is a curve that runs more than 5 mm off the stock. Each of these cuts is drawn thick and carries a tag with
+  the reason: `left out:` and then `not on the stock`, `not a straight line` (a hole), `not flat`, `not closed`,
+  `crosses itself` or `too narrow for the cutter`; `STOP saw cut cannot run`; `STOP too deep for the cutter`; `!
+  uneven depth`. Red tags mark the poses a STOP line of *11 TOOL CLEARANCE* is about.
 - *08 SAW CHECK*, panel *Saw check, one line per cut*. Each line counts: `bar hits table or jig`,
   `wood before the surface`, `bar too short`, `bar tip in the wood` and
   `deep cut between two supports (pinch, warning)`. The last one only warns, and only in this panel: no line of
   *11 STATUS* shows it. The caption's advice for it: cut through in the overhang, outside the cradles.
-- *11 WHAT THE CUTS NEED*, panel *The cuts need*, for example `cuts need stickout 94.6 mm, flute 22 mm`. An NC
+- *11 WHAT THE CUTS NEED*, panel *The cuts need*, for example `cuts need stickout 96.8 mm, flute 24.6 mm`. An NC
   path does not count in this line.
 - Panels *Time (s)* and *RAPID*, also in *11 STATUS*: the program time and the RAPID code.
 - *10 ROBOT INPUT*, slider *Simulation*: scrub it and watch the whole program.
@@ -283,8 +296,10 @@ from memory.
     tool is at most stickout − 10 / cos(tilt) − nut radius × tan(tilt), because the 10 mm are a true distance
     from the wood. A drill line's tilt is measured from the surface where it goes in;
   - a drill hole is as deep as its line is long;
-  - a pocket, a contour or a slot is as deep as its layer says, plus how far its curve lies off the surface at the
-    farthest point. Above the surface or below it, both count as deeper: the check does not ask on which side.
+  - a pocket, a contour or a slot is as deep as its layer says, plus the height of the wood that stands above its
+    curve, measured straight up at 24 points of the curve. Where the curve hangs in the air beside a round log,
+    nothing is added. A knot in the middle of a large pocket is not seen: only the outline is measured. For an
+    inclined slot the distance to the wood counts on both sides.
 - **Worked example, with the placeholder values of this version** (stickout 100, flute length 40, nut radius 40):
   a drill hole straight into the surface may be 100 − 10 = 90 mm deep. A pocket, a contour or a slot drawn on the
   surface may be 40 − 2 = 38 mm deep. A hole on a line tilted by 20 degrees may be
@@ -292,13 +307,15 @@ from memory.
   when the tools are measured.
 - **The cut follows the drawn curve, not the wood.** A flat outline on a bent log cuts deeper where the wood stands
   higher, and less deep, or only air, where it lies lower. So an outline belongs at the wood's highest point. The
-  checks count this: *11 DEPTH CHECK* adds how far the curve lies off the surface, *11 REAL DEPTH* warns from 5 mm,
+  checks count this: *11 DEPTH CHECK* adds the wood that stands above the curve, *11 REAL DEPTH* warns from 5 mm,
   and *11 TOOL CLEARANCE* tests the collet nut against the wood at every pose. Still never promise a depth in the
   wood: the number on the layer is the depth below the drawn curve.
-- **Shape of a cut:** a pocket outline is closed and flat, and convex shapes fit best. A slot is exactly as wide as
-  the cutter. An inclined slot is a straight line, tilted by at most 45 degrees. A contour may be open or closed:
-  *Tool side* puts the cutter outside, on the line or inside. On an open curve, outside is the right-hand side of
-  the drawing direction, seen from above.
+- **Shape of a cut:** a pocket outline is closed and flat, does not cross itself and is wider than the cutter. Any
+  such shape is cleared, an L, a U or a cross too. Inside corners keep the cutter's radius, and in a neck narrower
+  than the cutter the wood stays, without a message. A slot is exactly as wide as the cutter. An inclined slot is a
+  straight line, tilted by at most 45 degrees. A contour is flat, and may be open or closed: *Tool side* puts the
+  cutter outside, on the line or inside. On an open curve, outside is the right-hand side of the drawing direction,
+  seen from above.
 - **Drill lines:** the drill follows the line, and the higher end is the entry. A level line has no higher end: tilt
   it a little.
 - **Pilot holes from the design script:** the line may stick out of the wood at both ends. The hole starts where the

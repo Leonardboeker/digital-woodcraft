@@ -79,6 +79,7 @@ public class Script_Instance : GH_ScriptInstance
       Speed("chainsaw feed", t.SawFeed, h.SawFeed, block, warn, unread);
       Speed("chainsaw retract speed", t.Retract, h.Retract, block, warn, unread);
       Speed("approach speed", t.Approach, h.Approach, block, warn, unread);
+      if (double.IsNaN(t.NeedStick) || double.IsNaN(t.NeedFlute)) unread.Add("stickout and flute the cuts need");
       if (double.IsNaN(t.Rpm)) unread.Add("spindle rpm");
       else if (Math.Abs(t.Rpm - h.Rpm) > 0.5)
         warn.Add("! spindle " + F(t.Rpm) + " rpm in the team file, " + F(h.Rpm) + " rpm here: the program's first stop asks for " + F(t.Rpm)
@@ -94,13 +95,18 @@ public class Script_Instance : GH_ScriptInstance
         note.Add("The team planned with tool set #" + t.Hash + " (" + t.Status + "), this cell has #" + h.Hash + " (" + h.Status + ")."
                  + (block.Count + warn.Count == 0 ? " The values checked here match." : ""));
     }
-    bool loads = (Loads ?? new List<object>()).Select(Txt).Any(s => s.Length > 0 && !s.StartsWith("!"));
+    // a load counts only as a line "tool_<no>.tload := ..." for the spindle's and the chainsaw's tool number: a prose line without "!" is no load
+    var written = new HashSet<string>(
+      (Loads ?? new List<object>()).SelectMany(o => Txt(o).Split('\n')).Select(s => Regex.Match(s.Trim(), @"^tool_(\d+)\.tload\s*:=")).Where(m => m.Success).Select(m => m.Groups[1].Value));
+    var noLoad = new[] { h.SpNo, h.SwNo }.Select(F).Distinct().Where(no => !written.Contains(no)).ToList();
+    bool loads = noLoad.Count == 0;
     if (!loads)
-      warn.Add("! Tool load: row 04 holds only comments, so the robot moves the tools as if they weighed 0.001 kg. Fill in the"
-               + " load of the controller's calibrated tools before the first run (README: before the first run).");
+      warn.Add("! Tool load: row 04 has no line \"tool_" + string.Join(".tload := ...\" or \"tool_", noLoad) + ".tload := ...\", so the robot moves "
+               + (noLoad.Count == 1 ? "that tool" : "those tools") + " as if " + (noLoad.Count == 1 ? "it weighed" : "they weighed") + " 0.001 kg. Write the load of the controller's"
+               + " calibrated tool there before the first run (README: before the first run).");
     if (h.Status != "measured") warn.Add("! The tool set here holds placeholder values: measure the TCPs, then press Save tool set in row 02.");
     Ok = block.Count == 0;
-    Live = block.Count == 0 && h.Status == "measured" && loads;
+    Live = block.Count == 0 && h.Status == "measured" && loads && t.Id != null;  // a team file from before v0.14 names no tool set: it never opens the live Run
     var info = new List<string> { "Mount: " + (t.Label ?? h.Label) + (double.IsNaN(t.NeedStick) ? "" : ", sticking out at least " + F(t.NeedStick) + " mm")
                                   + "; spindle at " + F(h.Rpm) + " rpm." };
     info.AddRange(block.Select(b => "BLOCKED: " + b));
@@ -142,7 +148,7 @@ public class Script_Instance : GH_ScriptInstance
     t.Flute = Find(cutter, @"\bflute " + N + " mm");
     t.Stick = Find(cutter, @"\bstickout " + N + " mm");
     var e = Regex.Match(cutter, @"\b(flat|ball) end\b"); t.End = e.Success ? e.Groups[1].Value : null;
-    var l = Regex.Match(cutter, @"\(([^()]*)\)\s*$"); t.Label = l.Success ? l.Groups[1].Value : null;
+    var l = Regex.Match(cutter, @"\((.*)\)\s*$"); t.Label = l.Success ? l.Groups[1].Value : null;
     t.Nut = Find(cutter, @"\bnut radius " + N + " mm");
     t.Feed = Find(cutter, @"\bfeed " + N + " mm/s"); t.Plunge = Find(cutter, @"\bplunge " + N + " mm/s");
     t.SpNo = Find(sp, "^spindle tool " + N); t.Sp = Xyz(sp); t.Rpm = Find(sp, N + " rpm"); t.Approach = Find(sp, @"\bapproach " + N + " mm/s");

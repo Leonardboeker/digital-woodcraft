@@ -1,5 +1,97 @@
 # Changelog
 
+## 0.16.8 – 28 December 2026
+
+**Logs that look like logs**
+- `rhino/DW_Example.3dm` shows one of the round test logs with bark, knots and sawn ends (L29 of the playground) in
+  place of the squared beam-like log, with one cut per layer on its upper side. `exchange/example.json` and the viewer
+  show the same log. The pictures in the README, in `docs/examples.md` and of the jig show logs with bark too.
+- `rhino/practice_logs/`: ten practice logs, L21 – L30, one file each, already placed in the template's jig. A teacher
+  hands out one per team, and File > Import puts it on `DW::Stock`. They are generated, not scanned.
+
+**Drawing on a round log**
+- `STUDENTS.md` is now a sheet with two sides. The second side says how to draw each cut on a round log, command by
+  command: `SelMesh` and `SnapToMeshObject` hold every click on the bark. Before, the sheet left that open, and a
+  curve drawn in the Top view landed at height 0. It also explains the status lines a team meets first.
+- All Rhino files open with the Perspective view active. Before, it was the Right view: a circle typed right after
+  opening stood upright, and a typed move went sideways.
+- `rhino/DW_Template.3dm` and the example open shaded and close to the log. Before, they opened as a wireframe from
+  far away. In the template the table and the jig are on locked layers, so that nobody moves them by accident; the
+  checks read them all the same. `rhino/DW_Example_Assembly.3dm` opens close to its logs too.
+
+**Valid belongs to the program as it is now**
+- PRC simulates in the background. While it had no answer yet, or had lost its server, the master and the operator
+  file kept the result of the drawing before: Valid could read `True`, and open the live Run, for a program PRC had
+  never simulated. New block *Simulation State* (`scripts/simulation_state.cs`) in both files: until PRC has answered
+  for the program as it is now, an orange line says so and Valid is `False`.
+
+**Checks that stayed silent**
+- A hole, a pocket outline or a contour that cannot be cut is left out like a curve off the log, and a magenta tag
+  gives the reason: not a straight line (a hole drawn as a circle), not flat, not closed, crosses itself, too narrow
+  for the cutter. The line in 11 STATUS is now `Curves left out, magenta (…)`. Before, an outline projected onto the
+  bark got no path, no line said so, and Valid read `True`; one that crossed itself could make more than a thousand
+  rings and fill the computer's memory. New block *Curve Check* (`scripts/curve_check.cs`).
+- Layer names are read strictly: a row reads its own layer, and the milling rows also `depth <number>` below it. A
+  misspelt sublayer such as `DW::Pocket::dept 15`, or a layer such as `DW::Drill_old`, is a STOP. Before, both were
+  cut without a word, the first one at the slider's depth.
+- A block that is switched off or in error adds its STOP line however far back it sits, also in 04 STATUS of
+  `DW_Design.gh`. When PRC has lost its server, the status says so in PRC's own words. Several blocks with the same
+  failure give one line.
+- NC files (row 09): canned cycles, arcs in G18 or G19, decimal commas and a missing file are a STOP; words it skips
+  are a `!` line. Before, these stood in the NC info panel only.
+- An object of the wrong kind on a `DW::` layer is a STOP with a red tag: a point, a block or a text on a cut layer, a
+  curve on `DW::Stock`, a bent line on `DW::Drill`, a curved surface on `DW::Saw`, an outline that stands upright
+  because it was drawn in a side view. Before, some of these were left out without a word and the others were cut, but
+  not as drawn. New block *Drawn Objects* (`scripts/drawn_objects.cs`).
+- *11 DEPTH CHECK* no longer refuses good cuts on a round log. It added every distance between a curve and the bark to
+  the depth, also where a flat outline hangs in the air beside the log: a pocket of 120 x 80 mm, 30 mm deep, on the
+  example log was a STOP "54 mm deep". Now only wood that stands above the curve counts, and that STOP stays.
+- The colours of the checks can be seen. Magenta, red and orange in *11 CHECK*, *11 DEPTH CHECK*, *11 REAL DEPTH* and
+  *08 SAW CHECK* were hidden under Rhino's own line, which is drawn on top in the layer's colour: a pocket that was
+  left out simply stayed orange. New block *Marked Cuts* (`scripts/marked_cuts.cs`): it draws such a cut thick, over
+  everything, with a tag that says what is wrong.
+- With nothing on `DW::Table` or `DW::Jig` the status warns; before, it said that no tool touches them.
+- The motion check gives a STOP when it cannot read an axis value from PRC; before, the two wrist lines said OK.
+- A drawing without a saw cut, or without a spindle cut, no longer shows two red blocks in 10 TRAVEL MOVES, a row
+  whose only curve was left out no longer shows red blocks, and some pocket sizes, such as 50 x 100 mm, no longer a
+  red *Offset* in 04 OFFSET LOOPS. The programs were right before too.
+
+**Pockets of any flat shape**
+- A pocket shaped like an L, a T, a U or a cross is cleared completely. Before, some of its inner rings were missing:
+  an L could end in a red *Offset* without any path, and in a U wood stayed standing. Rhino's Offset loses such rings
+  when it keeps their corners sharp, so the rings and the contour paths now go round the corners. A contour runs round
+  an outside corner in an arc and leaves the corner itself sharp, as before.
+- Not covered: where a pocket has a neck narrower than the cutter, the wood in the neck stays, and no line says so.
+
+**The robot operator**
+- The tool set turns to `measured` only when both TCPs are typed. Before, one TCP or a mesh alone was enough to open
+  the live Run.
+- The live Run needs a load line for both tools and a team file that names its tool set.
+- Run switches itself off when another team file or tool set is loaded, or when one of the checks closes. Before, it
+  stayed on, and the robot could start by itself as soon as the checks were open again. New block *Run Latch*
+  (`scripts/run_latch.cs`).
+- Save info keeps its "Saved …" line after the button is released. When the program or the cell changes later, it asks
+  to save again. Before, it fell back to "Press Save team file to write …", as if nothing had been saved.
+- Save team file, Check upload and Pull refuse a team name with letters that cannot be written a–z. A locked file
+  gives a message in Pull and Pull tool set. Save team file writes the whole file first and then swaps it in.
+- The README's part on the operator is in three steps: the preparation once, each team's file, and every run at the
+  robot, with the dry run, the tool change and the RAPID file.
+
+**Setup and teaching**
+- `SETUP.md` says what a new laptop needs, step by step: Rhino 8 (not 9: PRC runs in Grasshopper 1 only up to Rhino
+  8), PRC, its licence, the course files, a test with a clear result, and the GitHub invitation.
+- `README.md`, *Teaching with this repo*: what to prepare a week before, both sessions with suggested times, what to
+  do when a laptop fails or a team is stuck, and how long programs run. `docs/live_demo.md` follows the new example.
+- `docs/agents-problems.md` is now a page for students and teachers too, in three tables.
+
+**The earlier single-log script**
+- `grasshopper/DW_Design_SingleLog.gh`: the log always lands the same way round on the jig. Before, the axis fitted to
+  the scan could point either way, and about every fifth push turned the log round.
+
+**Viewer**
+- Play starts again at the end, a time in the address that is not a number no longer breaks the page, and another team
+  can be picked when a file cannot be shown.
+
 ## 0.16.7 – 27 December 2026
 
 **A playground for the design script**

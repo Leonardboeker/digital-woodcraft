@@ -3,8 +3,10 @@
 // every ! (orange) line, then one green line that counts the other OK lines ("OK 14 more checks"), then plain notes.
 // Report gives every line for a panel. Ok is True while no line says STOP: Valid (11 STATUS) needs it before the team
 // file can be saved. A line that starts with neither OK, ! nor STOP is a plain note (grey). Right-click > Preview hides it.
-// A checker, relay, parameter or Merge on the way to Lines that is switched off (locked) or in error adds no line of its own, so this block adds one:
-// "STOP <name> failed or is switched off: <first error>". Without it a broken check would read as a passed one.
+// A block that failed or is switched off cannot say so itself, and a broken check would read as a passed one. So this block walks
+// back through everything that feeds Lines and adds one line for each of them: "STOP <name> failed or is switched off: <why>".
+// It leaves out "Null item found" on a PRC path block (its row has no cut yet) and, next to another STOP, PRC's "Simulation Error"
+// (its word for collisions and positions out of reach, which have lines of their own).
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -17,8 +19,6 @@ using Rhino.Geometry;
 public class Script_Instance : GH_ScriptInstance
 {
   const int TextHeight = 12, LineHeight = 16, DotHeight = 10, Left = 16, Top = 36;  // pixels
-  static readonly Guid MergeGuid = new Guid("3cadddef-1e2b-4c09-9390-0e8f78f7609f");  // Grasshopper's Merge component
-  static readonly Guid CullPatternGuid = new Guid("008e9a6f-478a-4813-8c8a-546273bc3a6b");  // Cull Pattern: a check that gives no line when all is well sits behind it, so the walk goes through it
   static readonly Color Green = Color.FromArgb(0, 135, 60), Orange = Color.FromArgb(215, 120, 0), Red = Color.FromArgb(205, 30, 30), Grey = Color.FromArgb(70, 70, 70);
 
   List<string> _shown = new List<string>();  // what the viewport writes
@@ -28,8 +28,10 @@ public class Script_Instance : GH_ScriptInstance
 
   private void RunScript(List<object> Lines, List<object> At, List<object> Tags, ref object Report, ref object Ok)
   {
-    var lines = (Lines ?? new List<object>()).SelectMany(o => Txt(o).Split('\n')).Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
-    lines.AddRange(Failed());
+    var lines = (Lines ?? new List<object>()).SelectMany(o => Txt(o).Split('\n')).Select(s => s.Trim()).Where(s => s.Length > 0 && !s.EndsWith(":")).ToList();  // a line that ends in ":" lost its count
+    var failed = Failed();
+    if (lines.Any(l => Word(l) == "STOP")) failed.RemoveAll(l => l.Contains("Simulation Error"));
+    lines.AddRange(failed);
     _at = (At ?? new List<object>()).Select(Unwrap).OfType<Point3d>().ToList();
     var tags = (Tags ?? new List<object>()).Select(Txt).ToList();
     _shown = Shown(lines);
@@ -46,14 +48,14 @@ public class Script_Instance : GH_ScriptInstance
     Component.Message = lines.Count == 0 ? "no lines" : stop > 0 ? stop + " STOP" : warn > 0 ? warn + " !" : "OK";
   }
 
-  // The checkers that feed Lines, found by walking back through what only passes data on (parameters, relays, Merge, Cull Pattern) and
-  // stopping at the first real component: one line for each that is locked or in error state.
+  // One line for everything that feeds Lines, at any distance, and is locked or in error. Blocks that say the same share a line:
+  // without its file the tool set fails in more than thirty places at once.
   List<string> Failed()
   {
     var failed = new List<string>();
     var pin = Component.Params.Input.FirstOrDefault(p => p.NickName == "Lines");
     if (pin != null) Walk(pin, failed, new HashSet<Guid>());
-    return failed;
+    return failed.Distinct().ToList();
   }
 
   static void Walk(IGH_Param pin, List<string> failed, HashSet<Guid> seen)
@@ -62,12 +64,10 @@ public class Script_Instance : GH_ScriptInstance
     {
       var owner = source.Attributes == null ? null : source.Attributes.GetTopLevel.DocObject;
       if (owner == null || !seen.Add(owner.InstanceGuid)) continue;
-      var param = owner as IGH_Param;
+      Check(owner, failed);
       var comp = owner as IGH_Component;
-      bool passThrough = param != null || (comp != null && (comp.ComponentGuid == MergeGuid || comp.ComponentGuid == CullPatternGuid));
-      Check(owner, failed);  // a locked relay or Merge on the way hides the checks behind it just as a locked checker does
-      if (param != null) { Walk(param, failed, seen); continue; }
-      if (passThrough) { foreach (var p in comp.Params.Input) Walk(p, failed, seen); continue; }
+      if (comp != null) { foreach (var p in comp.Params.Input) Walk(p, failed, seen); }
+      else { var param = owner as IGH_Param; if (param != null) Walk(param, failed, seen); }
     }
   }
 
@@ -80,6 +80,7 @@ public class Script_Instance : GH_ScriptInstance
     {
       var errors = active.RuntimeMessages(GH_RuntimeMessageLevel.Error);
       string first = errors.Count > 0 ? string.Join(" ", errors[0].Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)).Trim() : "error";
+      if (first.StartsWith("Null item found")) return;  // a PRC path block whose row has no cut yet
       failed.Add("STOP " + owner.NickName + " failed or is switched off: " + first);
     }
   }

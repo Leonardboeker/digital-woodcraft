@@ -4,8 +4,8 @@ Eight ways to join logs, from a pair of rafters to a cove as in a log cabin. Eac
 script reads it (log blocks on `ASM::Logs`, your lines and surfaces on the `ASM::` layers), pushed log by log with
 `grasshopper/DW_Design.gh` and checked with `grasshopper/DW_Master.gh`.
 
-- **Simulation only.** Every log that is cut reads Valid in 11 STATUS with the placeholder tool set. Nothing was cut
-  on the robot. Times are simulated program times and will differ with the real tools.
+- **Simulation only.** For every log that is cut, Valid in 11 STATUS reads `True` with the placeholder tool set.
+  Nothing was cut on the robot. Times are simulated program times and will differ with the real tools.
 - **Not for the first sessions.** The design script is [a proposal](../README.md#dw_designgh--a-proposal), not a fixed
   part of the seminar. The first sessions use the [student sheet](../STUDENTS.md).
 
@@ -41,7 +41,7 @@ Open `rhino/DW_Example_Joints.3dm` to see how every joint is drawn (zoom extents
 3. **Push** one log with `DW_Design.gh`: type its name into *Active log* and your team name into *Team name*, both in
    *00 INPUT* at the top left of the canvas, then press *Push the active log to the DW layers*.
 4. **Check** in `DW_Master.gh`: F5, then Valid in 11 STATUS must read `True`.
-5. **Share** in 12 SHARE: type team and log, for example `Team A L03`, and press *Save team file*. One team file per
+5. **Share** in 12 SHARE: type team and log, for example `team01 L03`, and press *Save team file*. One team file per
    log.
 
 ## Draw with Grasshopper: DW_Joint_Blocks.gh
@@ -162,14 +162,9 @@ Found in simulation with the placeholder tool set.
 - **Sawn bevels.** A cut 150 mm from the end of the log that leans towards that end ran up to 45° and collided at 55°
   and more; 50° ran at one end of the log and collided at the other. Leaning towards the middle, 45° and 60° ran. An
   upright cut turned 45° in plan ran.
-- **Depth.** A pocket or slot goes at most 38 mm deep (flute length − 2), and on a round log the distance of the
-  outline from the wood counts too. An outline more than 5 mm off the wood gets an orange line.
+- **Depth.** A pocket or slot goes at most 38 mm deep (flute length − 2), and wood that stands above the outline
+  counts too: draw at the log's highest point. An outline more than 5 mm off the wood gets an orange line.
 - **Screws** that would lie flat on the jig cannot be drilled.
-- **"Curve offset failed"** (04 OFFSET LOOPS, red) can appear when a pocket's half width is exactly 5 mm plus a
-  multiple of 4 mm (25 mm, for example, with the 10 mm cutter at 40 % stepover): the innermost ring is missing. Use 24
-  or 26 mm.
-- **Red PTP PATH and C PATH** in 10 TRAVEL MOVES ("Null item found."): a program with only one tool. Valid still reads
-  True.
 - **"Simulation Error"** on the red CORE ABB RAPID (10 SIMULATION), with hundreds of colliding poses: press F5 once
   more. In testing it happened once in 48 simulations, and the next solve of the same file read Valid. If it comes
   back, treat the collisions as real.

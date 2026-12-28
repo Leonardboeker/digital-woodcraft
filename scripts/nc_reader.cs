@@ -12,8 +12,8 @@
 // Arcs become chords of 1 mm. Unknown axes start at their first programmed value, so a first move
 // with only Z cannot dive to zero.
 // shortcut: G18/G19 arcs are cut as straight lines, canned cycles (G73-G89) are skipped until G80 or the next
-// G0-G3, G10/G92 offsets and G41/G42 cutter compensation are ignored, all with a warning in Info; add them to the
-// switch below when a file needs them.
+// G0-G3, G10/G92 offsets and G41/G42 cutter compensation are ignored, all with a warning in Info and a line in 11 STATUS (STOP for
+// canned cycles, G18/G19 arcs and decimal commas, ! for the rest; a missing file is a STOP too); add them to the switch below when a file needs them.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -46,7 +46,12 @@ public class Script_Instance : GH_ScriptInstance
       if (System.IO.File.Exists(alt)) file = alt;
     }
     if (file.Trim().Length == 0) { Info = "No NC file: this row adds nothing to the program,\nso CP MOTIONS next to it warns (orange). That is expected.\nPick a .nc file with the File Path input to add one."; return; }
-    if (!System.IO.File.Exists(file)) { Info = "NC file not found: " + file + "\nPick it with the File Path input."; return; }
+    if (!System.IO.File.Exists(file))
+    {
+      Info = "NC file not found: " + file + "\nPick it with the File Path input.";
+      Status = new List<string> { "STOP NC file not found: " + file + ". Pick it with the File Path input, or clear the input." };
+      return;
+    }
     var Lines = System.IO.File.ReadAllLines(file).Cast<object>().ToList();
     var origin = Origin is Plane op && op.IsValid ? op : Plane.WorldXY;
     double rapid = 100.0;
@@ -230,6 +235,13 @@ public class Script_Instance : GH_ScriptInstance
     if (through > 0)
       status.Add(through == 1 ? "STOP NC file: 1 rapid move (G0) passes through the log: change the file."
                               : "STOP NC file: " + through + " rapid moves (G0) pass through the log: change the file.");
+    // what the file asked for and this block does not do: the warnings of Info, one line each in 11 STATUS (a STOP where the cut would not
+    // follow the file, a ! where the tool centre or the start is only handled differently)
+    foreach (var w in warnings)
+      status.Add((w.StartsWith("Canned") || w.StartsWith("G18") || w.StartsWith("Arc without") ? "STOP" : "!") + " NC file: " + w);
+    int commas = text.Count(l => Regex.IsMatch(l, @"[A-Z]\s*[-+]?\d+,\d"));
+    if (commas > 0)
+      status.Add("STOP NC file: " + (commas == 1 ? "1 line uses" : commas + " lines use") + " a decimal comma (X12,5): it is read as X12. Write 12.5 in the file.");
     Status = status;
   }
 

@@ -44,7 +44,8 @@ public class Script_Instance : GH_ScriptInstance
       }
       ends.Add(Tuple.Create(path, first, last));
     }
-    if (ends.Count == 0) { Component.Message = "no paths"; return; }  // this tool has no block: no moves, no line
+    // this tool has no block: no moves, no line; empty trees, because a null turns PTP Path and Cartesian Path red
+    if (ends.Count == 0) { Start = new DataTree<Plane>(); Moves = new DataTree<Plane>(); Component.Message = "no paths"; return; }
 
     double top = double.MinValue;
     foreach (var g in Cell.Select(Unwrap).OfType<GeometryBase>()) top = Math.Max(top, g.GetBoundingBox(true).Max.Z);

@@ -1,5 +1,5 @@
 // Save Tool Set (Digital Woodcraft), robot operator: writes the TCPs and meshes of row 02 into tools/tool_set.json as
-// measured values; the old file goes to tools/_kept/ first. SpindleTcp and ChainsawTcp come from the Tool TCP blocks
+// measured values once both TCPs are typed (a mesh alone keeps the status); the old file goes to tools/_kept/ first. SpindleTcp and ChainsawTcp come from the Tool TCP blocks
 // (typed in row 02, or the file's), SpindleMesh and ChainsawMesh from the mesh inputs of row 02 (empty: the file's mesh
 // stays). Upload the saved file on the GitHub page; then every master can pull it.
 // Also warns when a tool's mesh and its TCP do not fit together (a mesh misleads the eye only, no check uses it).
@@ -64,26 +64,32 @@ public class Script_Instance : GH_ScriptInstance
     Point3d sp = (Point3d)spIn, sw = (Point3d)swIn;
     Mesh spMesh = AsMesh(SpindleMesh), swMesh = AsMesh(ChainsawMesh);
     List<string> over = new List<string>();
-    if (sp.DistanceTo((Point3d)v["spindle.tcp"]) > 1e-9) over.Add("spindle TCP");
-    if (sw.DistanceTo((Point3d)v["chainsaw.tcp"]) > 1e-9) over.Add("chainsaw TCP");
+    bool spTyped = sp.DistanceTo((Point3d)v["spindle.tcp"]) > 1e-9, swTyped = sw.DistanceTo((Point3d)v["chainsaw.tcp"]) > 1e-9;
+    bool measured = Convert.ToString(v["status"]) == "measured";
+    if (spTyped) over.Add("spindle TCP");
+    if (swTyped) over.Add("chainsaw TCP");
     if (spMesh != null) over.Add("spindle mesh");
     if (swMesh != null) over.Add("chainsaw mesh");
 
-    if (press && over.Count == 0)  // "measured" is written only for values really set in row 02
+    // "measured" is written only when both TCPs were typed in row 02 (a set of placeholders with one measured value would open the live Run), or once the file is measured
+    bool makesMeasured = measured || (spTyped && swTyped);
+    if (press && over.Count == 0)
       Last[id] = last = "Not saved: nothing in row 02 differs from tools/tool_set.json (no TCP typed, no mesh set). Type a measured TCP or set a mesh first.";
+    else if (press && !measured && (spTyped ^ swTyped))
+      Last[id] = last = "Not saved: the file still holds placeholder TCPs. Type both measured TCPs (spindle and chainsaw), then press again.";
     else if (press)
     {
       try
       {
         JsonObject o = JsonNode.Parse(IOFile.ReadAllText(file)).AsObject();
-        o["status"] = "measured";
+        if (makesMeasured) o["status"] = "measured";  // only a mesh keeps the file's status
         o["spindle"]["tcp"] = Arr(sp);
         o["chainsaw"]["tcp"] = Arr(sw);
         if (spMesh != null) o["spindle"]["mesh"] = MeshJson(spMesh);
         if (swMesh != null) o["chainsaw"]["mesh"] = MeshJson(swMesh);
         string kept = Keep(file);
         Write(file, Encoding.UTF8.GetBytes(o.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n"));
-        Last[id] = last = "Saved tools/tool_set.json as measured at " + DateTime.Now.ToString("HH:mm:ss") + " ("
+        Last[id] = last = "Saved tools/tool_set.json " + (makesMeasured ? "as measured" : "(status stays placeholder: no TCP measured yet)") + " at " + DateTime.Now.ToString("HH:mm:ss") + " ("
           + (over.Count == 0 ? "the file's values" : string.Join(", ", over) + " from row 02") + ")." + kept
           + "\nUpload it on the GitHub page (tools/ > Add file > Upload files); then every master can pull it.";
         Refresh();
@@ -99,7 +105,7 @@ public class Script_Instance : GH_ScriptInstance
     Component.Message = over.Count == 0 ? "the file's values" : over.Count + " from row 02";
     Info = (over.Count == 0 ? "Row 02 holds the file's values: type a measured TCP or set a mesh there, then press Save."
                             : "From row 02 instead of the file: " + string.Join(", ", over) + ". Save writes them into the file.")
-      + "\n" + (last ?? "Save writes them into tools/tool_set.json as measured values; the old file goes to tools/_kept/.");
+      + "\n" + (last ?? "Save writes them into tools/tool_set.json (measured once both TCPs are typed); the old file goes to tools/_kept/.");
   }
 
   // a held button acts once: only the press itself counts, not a solution that runs while it is still down

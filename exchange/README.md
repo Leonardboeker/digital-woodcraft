@@ -28,8 +28,8 @@ The file is the JSON of PRC's Serialize Commands. Its optional data block (`data
 | `tools IAAC 2027-02 #0eec6960 (placeholder)` | The tool set the team planned with: its name, checksum and status, from Tool Lines in 12 SHARE (`tools/README.md`) |
 | `cutter diameter 10 mm, flute 40 mm, stickout 100 mm, …` | The cutter of that tool set, then one line each starting `spindle tool 1, TCP …` and `chainsaw tool 2, TCP …` |
 | `step down 5 mm, stepover 4 mm, feed 100 %` | The team's strategy from 01 STRATEGY |
-| `cuts need stickout 94.6 mm, flute 22 mm` | What the team's deepest cuts need from the cutter (11 DEPTH CHECK); the Tool check blocks a cutter with less |
-| `valid True, time 998 s` | Valid from 11 STATUS and the program time in the master |
+| `cuts need stickout 96.8 mm, flute 24.6 mm` | What the team's deepest cuts need from the cutter (11 DEPTH CHECK); the Tool check blocks a cutter with less |
+| `valid True, time 801 s` | Valid from 11 STATUS and the program time in the master |
 | `PRC 1.825.0.0` | The PRC build the team planned with |
 | `cell {"part": "Stock", "geometry": …, "view": …}` | One line per object on `DW::Stock`, `DW::Table` and `DW::Jig` |
 | `op {"layer": "DW::Pocket::depth 15", "color": [255, 127, 14], "geometry": …, "view": …}` | One line per drawn curve or saw surface that the rows cut |

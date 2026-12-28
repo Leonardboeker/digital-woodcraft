@@ -3,7 +3,8 @@
 // scripts/cell_parts.cs), the drawn operations (every curve and saw surface on the DW layers the rows read, with its
 // layer and colour) and the PRC build, so the robot operator sees the program on the same log and jig, and the browser
 // viewer can draw it without Rhino.
-// Only when Valid in 11 STATUS reads True. The folder is found from this .gh file: <repo>/grasshopper/DW_Master.gh -> <repo>/exchange/.
+// Only when Valid in 11 STATUS reads True. The report stays until the program or the cell changes; then the block asks for a new save.
+// The folder is found from this .gh file: <repo>/grasshopper/DW_Master.gh -> <repo>/exchange/.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -22,6 +23,8 @@ public class Script_Instance : GH_ScriptInstance
 {
   // the layers the rows read: DW::Drill*, DW::Pocket*, DW::Contour*, DW::Slot and DW::Slot::*, DW::Slot_Inclined*, DW::Saw*
   static readonly Regex OpLayer = new Regex(@"^DW::(Drill|Pocket|Contour|Slot_Inclined|Saw)|^DW::Slot(::|$)", RegexOptions.IgnoreCase);
+  // the last save, per block: file, what was saved, report, time (a button is down for one solve only, then the report would be gone)
+  static readonly Dictionary<Guid, string[]> Last = new Dictionary<Guid, string[]>();
   const int ViewFaces = 5000;  // triangles per object for the browser: a scanned log has far more than a screen needs
   // the master's rows by group number, for the task lines
   static readonly Dictionary<string, string> RowOp = new Dictionary<string, string> { { "03", "Drill" }, { "04", "Pocket" },
@@ -31,30 +34,49 @@ public class Script_Instance : GH_ScriptInstance
   {
     string ghPath = this.Component?.OnPingDocument()?.FilePath;
     if (string.IsNullOrEmpty(ghPath)) { Info = "Save this .gh file inside your copy of the repo first."; return; }
+    string bad = Unwritable(Convert.ToString(Team));
+    if (bad.Length > 0) { Info = Refuse(bad); return; }
     string team = TeamName(Convert.ToString(Team));
     if (team.Length == 0) { Info = "Type your team name into the panel."; return; }
     string dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(ghPath), "..", "exchange"));
     string file = System.IO.Path.Combine(dir, team + ".json");
     Path = file;
     if (!(Valid is bool valid && valid)) { Info = "Not saved: Valid in 11 STATUS must read True first."; return; }
-    if (!(Save is bool save && save)) { Info = "Press Save team file to write " + file; return; }
-    string json = Convert.ToString(Json);
-    if (string.IsNullOrEmpty(json)) { Info = "Nothing saved: there is no robot program yet."; return; }
+    string json = Convert.ToString(Json), content = json + string.Join(",", Parts(Cell).Select(p => p.Key + p.Value.DataCRC(0)));
+    if (!(Save is bool save && save))
+    {
+      Info = !Last.TryGetValue(this.Component.InstanceGuid, out string[] last) || last[0] != file ? "Press Save team file to write " + file
+           : last[1] == content ? last[2] : "! Changed since you saved at " + last[3] + ": press Save team file again.";
+      return;
+    }
+    // a failed press is a report too: after the button comes up the panel must not fall back to an older "Saved ..."
+    string Fail(string m) { Last[this.Component.InstanceGuid] = new[] { file, content, m, DateTime.Now.ToString("HH:mm:ss") }; return m; }
+    if (string.IsNullOrEmpty(json)) { Info = Fail("Nothing saved: there is no robot program yet."); return; }
     JsonNode root;
-    try { root = JsonNode.Parse(json); } catch (Exception e) { Info = "Not saved: the program is no JSON (" + e.Message + ")."; return; }
-    if (!(root?["data"]?["data"] is JsonObject data)) { Info = "Not saved: the program has no optional data block."; return; }
+    try { root = JsonNode.Parse(json); } catch (Exception e) { Info = Fail("Not saved: the program is no JSON (" + e.Message + ")."); return; }
+    if (!(root?["data"]?["data"] is JsonObject data)) { Info = Fail("Not saved: the program has no optional data block."); return; }
     var prc = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "PRC.GH");
     if (prc != null) Add(data, "PRC " + prc.GetName().Version);
     int cell = AddCell(data, Cell);
     int ops = AddOperations(data, Rhino.RhinoDoc.ActiveDoc);
     AddTasks(data, root, this.Component.OnPingDocument(), Rhino.RhinoDoc.ActiveDoc);
-    try { Directory.CreateDirectory(dir); File.WriteAllText(file, root.ToJsonString()); }
+    try
+    {
+      // write next to it, then swap: a sync client or a crash never leaves half a file
+      Directory.CreateDirectory(dir);
+      string part = file + ".part";
+      File.WriteAllText(part, root.ToJsonString());
+      if (File.Exists(file)) File.Replace(part, file, null); else File.Move(part, file);
+    }
     catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)  // a sync client or a virus scanner holds the file
     {
-      Info = "Not saved: file is locked or read-only: close the program holding it and press again."; return;
+      try { File.Delete(file + ".part"); } catch { }
+      Info = Fail("Not saved: file is locked or read-only: close the program holding it and press again."); return;
     }
-    Info = "Saved " + team + ".json with the program, the cell (" + cell + " objects) and " + ops + " drawn operations at "
-         + DateTime.Now.ToString("HH:mm:ss") + ".\nUpload it from exchange/ on the GitHub page (Add file > Upload files), then press Check upload.";
+    string time = DateTime.Now.ToString("HH:mm:ss"), report = "Saved " + team + ".json with the program, the cell (" + cell + " objects) and " + ops
+      + " drawn operations at " + time + ".\nUpload it from exchange/ on the GitHub page (Add file > Upload files), then press Check upload.";
+    Last[this.Component.InstanceGuid] = new[] { file, content, report, time };
+    Info = report;
   }
 
   // ---- shared team name: the same in save_team_file.cs and pull_team_file.cs (Save, Pull and Check upload; the test battery checks it) ----
@@ -66,6 +88,14 @@ public class Script_Instance : GH_ScriptInstance
     t = new string(t.Normalize(NormalizationForm.FormD).Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
     return Regex.Replace(Regex.Replace(t, @"\.json$", ""), "[^a-z0-9_-]+", "_").Trim('_');
   }
+  // letters the name cannot keep (for example Ł, ø or Cyrillic): they would drop out silently and two teams could end up with the same file
+  static string Unwritable(string text)
+  {
+    string t = (text ?? "").Trim().ToLowerInvariant().Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("ß", "ss");
+    t = new string(t.Normalize(NormalizationForm.FormD).Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
+    return new string(t.Where(c => char.IsLetter(c) && (c < 'a' || c > 'z')).Distinct().ToArray());
+  }
+  static string Refuse(string bad) { return "The team name has letters that cannot be written a-z (" + bad + "): write the name with plain letters, for example Lukasz."; }
   // ---- end of the shared team name ----
 
   static void Add(JsonObject data, string line) { data[data.Count.ToString()] = line; }
@@ -73,13 +103,17 @@ public class Script_Instance : GH_ScriptInstance
   // ToJSON writes the object alone (no file path, no user name), without user data.
   static JsonNode Geo(GeometryBase g) { return JsonNode.Parse(g.ToJSON(new SerializationOptions { WriteUserData = false })); }
 
+  static IEnumerable<KeyValuePair<string, GeometryBase>> Parts(object cell)
+  {
+    return (cell is IGH_Goo goo ? goo.ScriptVariable() : cell) as IEnumerable<KeyValuePair<string, GeometryBase>> ?? Enumerable.Empty<KeyValuePair<string, GeometryBase>>();
+  }
+
   // One line per object of the cell, in the order Cell Parts gives (stock, table, jig):
   // cell {"part": ..., "geometry": Rhino object, "view": mesh for the browser}
   static int AddCell(JsonObject data, object cell)
   {
-    var parts = (cell is IGH_Goo goo ? goo.ScriptVariable() : cell) as IEnumerable<KeyValuePair<string, GeometryBase>>;
     int n = 0;
-    foreach (var p in parts ?? Enumerable.Empty<KeyValuePair<string, GeometryBase>>())
+    foreach (var p in Parts(cell))
     {
       Add(data, "cell " + new JsonObject { ["part"] = p.Key, ["geometry"] = Geo(p.Value), ["view"] = MeshView(p.Value) }.ToJsonString());
       n++;

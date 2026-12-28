@@ -197,7 +197,15 @@ async function teamList() {
   } catch { return []; }
 }
 
+async function fillPicker() {
+  const pick = $('team');
+  const names = [...new Set([TEAM + '.json', ...(await teamList())])].filter(n => /^[\w-]+\.json$/.test(n)).sort();
+  for (const n of names) pick.append(new Option(n.replace(/\.json$/, ''), n.replace(/\.json$/, ''), false, n === TEAM + '.json'));
+  pick.onchange = () => { const q = new URLSearchParams(SRC ? { src: SRC } : {}); q.set('team', pick.value); location.search = q; };
+}
+
 async function main() {
+  const picker = fillPicker();   // first: another team can be picked even when this file cannot be shown
   const prc = await getJSON(BASE + TEAM + '.json');
   const file = readTeamFile(prc);
   if (Object.keys(file.kinds).length) TOOL_KIND = file.kinds;
@@ -380,10 +388,7 @@ async function main() {
     : 'This team file carries no cell (saved before v0.11): only the robot paths show.', true));
 
   $('file').textContent = 'exchange/' + TEAM + '.json' + (SRC ? ' · ' + SRC + ', branch main' : '');
-  const pick = $('team');
-  const names = [...new Set([TEAM + '.json', ...(await teamList())])].filter(n => /^[\w-]+\.json$/.test(n)).sort();
-  for (const n of names) pick.append(new Option(n.replace(/\.json$/, ''), n.replace(/\.json$/, ''), false, n === TEAM + '.json'));
-  pick.onchange = () => { const q = new URLSearchParams(SRC ? { src: SRC } : {}); q.set('team', pick.value); location.search = q; };
+  await picker;
 
   // ---- timeline
   const T = Math.max(total, 1e-6);
@@ -412,7 +417,8 @@ async function main() {
   window.addEventListener('resize', fitTrack);
 
   // ---- playhead
-  let t = Math.min(1, Math.max(0, parseFloat(Q.get('t') || '0.45'))) * total, playing = false, last = 0;
+  const start = parseFloat(Q.get('t'));
+  let t = Math.min(1, Math.max(0, Number.isFinite(start) ? start : 0.45)) * total, playing = false, last = 0;
   const pose = new THREE.Matrix4(), qa = new THREE.Quaternion(), pa = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   function setTime(x) {
     t = Math.min(total, Math.max(0, x));
@@ -440,7 +446,7 @@ async function main() {
   const scrub = e => { const r = track.getBoundingClientRect(); setTime((e.clientX - r.left) / r.width * total); };
   track.addEventListener('pointerdown', e => { scrub(e); track.setPointerCapture(e.pointerId); track.onpointermove = scrub; });
   track.addEventListener('pointerup', () => { track.onpointermove = null; });
-  $('play').onclick = () => { playing = !playing; $('play').innerHTML = playing ? '&#10073;&#10073;' : '&#9654;'; last = performance.now(); if (playing) requestAnimationFrame(tick); };
+  $('play').onclick = () => { playing = !playing; if (playing && t >= total) setTime(0); $('play').innerHTML = playing ? '&#10073;&#10073;' : '&#9654;'; last = performance.now(); if (playing) requestAnimationFrame(tick); };
   function tick(now) {
     if (!playing) return;
     setTime(t + (now - last) / 1000 * 20);   // 20 times real speed

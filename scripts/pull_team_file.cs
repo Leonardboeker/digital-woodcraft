@@ -45,6 +45,8 @@ public class Script_Instance : GH_ScriptInstance
     string root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(ghPath), ".."));
     string dir = Path.Combine(root, "exchange");
     if (!Directory.Exists(dir)) { Info = "No exchange/ folder next to grasshopper/: open this .gh from your copy of the repo."; return; }
+    string bad = Unwritable(text);
+    if (bad.Length > 0) { Info = Refuse(bad); return; }
     string team = TeamName(text);
     if (team.Length == 0) { Info = "The team name needs letters or digits."; return; }
     string local = Path.Combine(dir, team + ".json");
@@ -101,6 +103,14 @@ public class Script_Instance : GH_ScriptInstance
     t = new string(t.Normalize(NormalizationForm.FormD).Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
     return Regex.Replace(Regex.Replace(t, @"\.json$", ""), "[^a-z0-9_-]+", "_").Trim('_');
   }
+  // letters the name cannot keep (for example Ł, ø or Cyrillic): they would drop out silently and two teams could end up with the same file
+  static string Unwritable(string text)
+  {
+    string t = (text ?? "").Trim().ToLowerInvariant().Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("ß", "ss");
+    t = new string(t.Normalize(NormalizationForm.FormD).Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
+    return new string(t.Where(c => char.IsLetter(c) && (c < 'a' || c > 'z')).Distinct().ToArray());
+  }
+  static string Refuse(string bad) { return "The team name has letters that cannot be written a-z (" + bad + "): write the name with plain letters, for example Lukasz."; }
   // ---- end of the shared team name ----
 
   // a git clone on Windows has CRLF line ends where the file on GitHub has LF: compare with LF line ends only
@@ -118,7 +128,10 @@ public class Script_Instance : GH_ScriptInstance
     string at = " (main at " + commit.Substring(0, 7) + ", " + DateTime.Now.ToString("HH:mm") + ")";
     if (saved.Length == 0 || !System.IO.File.Exists(saved)) return "No " + team + ".json saved here yet: press Save first" + (data == null ? "." : " (GitHub has one" + at + ").");
     if (data == null) return team + ".json is not on GitHub yet" + at + ": upload it from exchange/ on the GitHub page (Add file > Upload files).";
-    if (SameText(System.IO.File.ReadAllBytes(saved), data)) return "GitHub has exactly the " + team + ".json you saved" + at + ". The operator can pull it.";
+    byte[] mine;
+    try { mine = System.IO.File.ReadAllBytes(saved); }
+    catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return "Not compared: " + team + ".json is locked or unreadable: close the program holding it and press again."; }
+    if (SameText(mine, data)) return "GitHub has exactly the " + team + ".json you saved" + at + ". The operator can pull it.";
     return "GitHub has another " + team + ".json than the one you saved at " + System.IO.File.GetLastWriteTime(saved).ToString("HH:mm") + at + ": upload it again.";
   }
 

@@ -52,8 +52,9 @@ public class Script_Instance : GH_ScriptInstance
     var ax = Axes.Select(o => Unwrap(o) is double d ? d : double.NaN).ToList();
     int n = frames.Count;
     if (n == 0) { Stop(lines, "Motion check: no simulation to read: see 10 SIMULATION."); return; }
-    if (ids.Count != n || ax.Count != 12 * n)
-    { Stop(lines, string.Format("Motion check cannot read PRC's simulation: {0} poses, {1} IDs, {2} axis values (12 per pose expected).", n, ids.Count, ax.Count)); return; }
+    int bad = ax.Count(double.IsNaN);  // a value it cannot read must not pass as a good one
+    if (ids.Count != n || ax.Count != 12 * n || bad > 0)
+    { Stop(lines, string.Format("Motion check cannot read PRC's simulation: {0} poses, {1} IDs, {2} axis values (12 per pose expected), {3} of them unreadable.", n, ids.Count, ax.Count, bad)); return; }
     Func<int, int, double> A = (i, k) => ax[12 * i + k];
 
     // tool blocks: PRC numbers each source of commands; the home move has the first number. A block runs from home to
@@ -82,6 +83,7 @@ public class Script_Instance : GH_ScriptInstance
     if (stock == null) { Stop(lines, "Motion check: no stock mesh (02 STOCK AS MESH)."); return; }
     if (tools.Count != blocks.Count)
       Stop(lines, string.Format("Motion check: the simulation has {0} tool blocks, the Safe Moves blocks give {1} tools: see 10 TRAVEL MOVES.", blocks.Count, tools.Count));
+    if (tools.Count == 0 && blocks.Count == 0) { lines.Add("OK Motion check: no cuts to test"); return; }
     var stockBox = stock.GetBoundingBox(true);
     var fixBoxes = fixtures.Select(m => m.GetBoundingBox(true)).ToList();
     double rayLength = 2 * stockBox.Diagonal.Length + 1000;
@@ -166,7 +168,13 @@ public class Script_Instance : GH_ScriptInstance
     else lines.Add(string.Format("OK Wrist winding: within each tool block A4 turns at most {0:0} deg, A6 at most {1:0} deg (! beyond {2}, STOP beyond {3} deg)", maxW4, maxW6, WindWarn, WindStop));
     if (fixture.Count > 0)
       Stop(lines, string.Format("The {0} touches the table or the jig at {1} poses (red tags).", fixture.Tool, fixture.Count));
-    else lines.Add("OK No tool touches the table or the jig");
+    else
+    {
+      // nothing to touch is no pass: name the layer that holds no object (hidden ones count, they are read as well)
+      var empty = new[] { "DW::Table", "DW::Jig" }.Where(l => CountOn(l) == 0).ToList();
+      if (empty.Count > 0) lines.Add("! " + string.Join(" and ", empty) + (empty.Count == 1 ? " holds" : " hold") + " no object: the tools are not tested against " + (empty.Count == 1 ? "it" : "them") + ".");
+      else lines.Add("OK No tool touches the table or the jig");
+    }
     if (open)
       lines.Add("! The stock mesh is not closed: the wood and reachable-side tests may miss cuts. Close it (for example ShrinkWrap) before the run.");
     if (wood.Count > 0)
@@ -292,6 +300,15 @@ public class Script_Instance : GH_ScriptInstance
     var q = new Quaternion(wa * a.A + wb * b.A, wa * a.B + wb * b.B, wa * a.C + wb * b.C, wa * a.D + wb * b.D);
     q.Unitize();
     return q;
+  }
+
+  // objects on the layer or its sublayers, hidden and locked ones too
+  static int CountOn(string layer)
+  {
+    var doc = Rhino.RhinoDoc.ActiveDoc;
+    if (doc == null) return 0;
+    var all = new Rhino.DocObjects.ObjectEnumeratorSettings { HiddenObjects = true, LockedObjects = true };
+    return doc.Objects.GetObjectList(all).Count(o => { string p = doc.Layers[o.Attributes.LayerIndex].FullPath; return p == layer || p.StartsWith(layer + "::"); });
   }
 
   static object Unwrap(object o) { return o is IGH_Goo g ? g.ScriptVariable() : o; }

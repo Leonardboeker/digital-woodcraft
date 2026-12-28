@@ -36,7 +36,7 @@ public class Script_Instance : GH_ScriptInstance
     double time = Num(Text(Time));
     string sim = double.IsNaN(time) ? "." : ", " + (int)(time / 60) + " min " + (int)(time % 60) + " s in this cell's simulation.";
     info.Add(moves > 0 ? "Moves: " + moves + " in the RAPID program" + sim
-                       : "Moves: none in the RAPID program, while the tool check (row 03) blocks it or the file holds no program" + sim);
+                       : "Moves: none in the RAPID program, while row 03 blocks it (tool check or Cell Ok) or the file holds no program" + sim);
 
     var lines = (Data ?? new List<object>()).Select(Text).Where(s => s.Length > 0).ToList();
     var cellLines = lines.Where(s => s.StartsWith("cell ")).ToList();
@@ -81,8 +81,12 @@ public class Script_Instance : GH_ScriptInstance
         double d = Math.Max(a.Min.DistanceTo(b.Min), a.Max.DistanceTo(b.Max));
         if (d > CellTol) diff.Add(p + ": off by " + Fmt(Math.Round(d)) + " mm (bounding box)");
       }
-      info.Add(diff.Count == 0 ? "Cell: stock, table and jig match this cell (within " + CellTol + " mm)."
+      // a part with no object in the file and none here was not compared: the match line names only the parts it looked at
+      var none = Parts.Where(p => teamGeo[p].Count == 0 && mine[p].Count == 0).ToList();
+      var looked = Parts.Where(p => !none.Contains(p)).Select(p => p.ToLowerInvariant()).ToList();
+      info.Add(diff.Count == 0 ? "Cell: " + (looked.Count > 1 ? string.Join(", ", looked.Take(looked.Count - 1)) + " and " + looked.Last() : looked.FirstOrDefault() ?? "nothing") + " match this cell (within " + CellTol + " mm)."
         : "! Cell differs. " + string.Join("; ", diff) + ". The team planned on the cell drawn in orange: move the log or jig, or let the team plan again.");
+      foreach (var p in none) if (p != "Stock") info.Add("! DW::" + p + " holds no object, in the file and here: nothing was compared for it.");
       if (mine["Stock"].Count == 0) info.Add("! No stock on DW::Stock here: place the log first.");
       bool ok = diff.Count == 0 && unread == 0 && mine["Stock"].Count > 0;
       Ok = ok;

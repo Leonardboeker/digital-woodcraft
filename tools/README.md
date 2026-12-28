@@ -25,8 +25,8 @@ change nothing here: they press **Pull tool set** in row 01 of the master before
    feeds and speeds. If they do not fit, for example another cutter diameter, a cut deeper than the mounted cutter
    reaches or a feed faster than the cell's tool set allows, it writes a line starting with **BLOCKED** and keeps the
    robot off: no live run (row 05), no RAPID file (row 06). Lines starting with `!` need a look but do not block, for
-   example a slower feed or another spindle rpm. A tool set that still reads `placeholder`, or tool loads that are
-   still comments, keep only the live run off: the check's second output, Live, needs `measured` and the loads.
+   example a slower feed or another spindle rpm. A tool set that still reads `placeholder`, or a tool without a load
+   line in row 04, keeps only the live run off: the check's second output, Live, needs `measured` and both loads.
 
 ## Who changes it, and how
 
@@ -39,11 +39,12 @@ Only the person responsible for the cell (faculty or the robot operator) changes
    three panels of that tool; empty panels mean the file's values. **Spindle TCP** and **Chainsaw TCP** in 02 TOOL SET
    show which TCP counts (`typed: …` or `file: …`). A mesh of each tool can be set there too:
    right-click the Mesh input > Set one Mesh, then Internalise data. An empty mesh input means the file's mesh.
-2. Press **Save tool set** in row 02. It writes the typed TCPs and the meshes into `tools/tool_set.json` and sets the
-   status to `measured`. The previous file is kept in `tools/_kept/`, so nothing is lost. With no TCP typed and no
-   mesh set it refuses (`Not saved: nothing in row 02 differs …`), so `measured` stands only for values really set. If
-   the file is locked or read-only (a sync client, a virus scanner), it says so and keeps the old file: close that
-   program and press again.
+2. Press **Save tool set** in row 02. It writes the typed TCPs and the meshes into `tools/tool_set.json`. The previous
+   file is kept in `tools/_kept/`, so nothing is lost. The status turns to `measured` when both TCPs are typed. While
+   the file still holds placeholders, one TCP alone is refused, and a mesh alone is saved without changing the status.
+   Once the set is measured, one TCP can be corrected on its own. With nothing new in row 02 it refuses
+   (`Not saved: nothing in row 02 differs …`). If the file is locked or read-only (a sync client, a virus scanner), it
+   says so and keeps the old file: close that program and press again.
 3. Upload the file on the GitHub page: open `tools/`, Add file > Upload files, drop `tool_set.json`, keep Commit
    directly to the main branch, Commit changes.
 4. Tell the teams: every team presses **Pull tool set** in row 01 of the master, plans again and saves its team file
@@ -51,8 +52,9 @@ Only the person responsible for the cell (faculty or the robot operator) changes
 
 **Cutter, chainsaw, tool numbers and speeds, in this file:** they are not typed in any script. Change them here with a
 text editor and keep the format: the field names as below, numbers with a decimal point. Then press **F5** in
-Grasshopper: a script does not notice by itself that a file changed on disk. Upload the file as in step 3. Do not
-press Pull before uploading: Pull replaces the file with GitHub's (yours would wait in `tools/_kept/`).
+Grasshopper: a script does not notice by itself that a file changed on disk. Another cutter or another stickout also
+moves the tool tip: measure the spindle's TCP again. Upload the file as in step 3. Do not press Pull before uploading:
+Pull replaces the file with GitHub's (yours would wait in `tools/_kept/`).
 
 ## The blocks
 
@@ -64,7 +66,7 @@ Small C# blocks read and write the file, none with more than five inputs or outp
 | Tool Value (`tool_value.cs`) | the input group of every row that uses a tool value | Key → Value | One value of the file. Key, in the yellow panel left of the block, is the field's path as in [Fields](#fields), e.g. `cutter.stickout`. The value shows below the block: a number, a tool number, a text, a TCP point or a mesh (`none (stand-in)` without one). |
 | Tool Lines (`tool_lines.cs`) | master row 12, operator row 02 | SpindleTcp, ChainsawTcp → Lines | The four lines of the team file (see [Checksum and the team file](#checksum-and-the-team-file)). The master leaves both inputs empty, so the file's TCPs count; the operator wires in the TCPs of row 02 for its tool check. |
 | Spindle TCP, Chainsaw TCP (`tool_tcp.cs`) | operator row 02 | X, Y, Z, File → Tcp | The TCP typed in the three panels, or the file's while all three are empty. Half a TCP or a value that is not a number turns the block red. |
-| Save Tool Set (`tool_save.cs`) | operator row 02 | Save, SpindleTcp, SpindleMesh, ChainsawTcp, ChainsawMesh → Info | Writes both TCPs and the meshes into the file as measured; the old file goes to `tools/_kept/` first. Warns when a mesh and its TCP do not fit together. |
+| Save Tool Set (`tool_save.cs`) | operator row 02 | Save, SpindleTcp, SpindleMesh, ChainsawTcp, ChainsawMesh → Info | Writes the typed TCPs and the meshes into the file, as `measured` once both TCPs are typed; the old file goes to `tools/_kept/` first. Warns when a mesh and its TCP do not fit together. |
 
 All blocks that read the file share one reading of it, renewed when the file changes. A block reads again only when
 it solves: after Pull or Save that happens by itself, after an edit by hand press F5.
@@ -76,7 +78,7 @@ Lengths in mm, speeds in mm/s (PRC works in mm/s: mm/min ÷ 60). The first colum
 | Field | Meaning |
 |---|---|
 | `format` | always `1`: the layout of this file |
-| `name`, `status` | name of the set; `placeholder` until measured at the cell, then `measured` |
+| `name`, `status` | name of the set; `placeholder` until both TCPs are measured at the cell and saved, then `measured`. The other sizes in this file are still yours to measure: the status says nothing about them |
 | `note` | free text for people; no script reads it |
 | `approach_speed` | moves through the air near the wood: to the approach point, out of a drill hole, the saw lead-in, and the travel moves between cuts (10 TRAVEL MOVES); the operator blocks a team file with a faster one |
 | `spindle.tool_no` | the tool number the spindle paths use (RAPID `tool_1` for 1); spindle and chainsaw need different numbers |

@@ -3,7 +3,7 @@
 This file belongs to [AGENTS.md](../AGENTS.md), the guide for AI assistants in this repo. Read that first: its
 section 2 holds the safety rules, and they hold for everything here. Names are written as there: code font for a
 file, a layer, a key, a command or a message, italics for a name on a Grasshopper canvas, bold for a button. This file
-describes **version 0.16.7**.
+describes **version 0.16.8**.
 
 - [The scripts](#the-scripts): `DW_Design.gh`, `DW_Master.gh`, `DW_Robot_Operator.gh` and the viewer, row by row.
 - [Inputs: start values and ranges](#inputs-start-values-and-ranges): every input a team sets.
@@ -94,8 +94,8 @@ and its path in the viewport all have it. The stock's group is brown. The input 
 
 For the one person at the robot. Its rows: 01 TEAM FILE, 02 TOOL SET + TOOLS, 03 CELL + CHECKS, 04 CONTROLLER TOOLS,
 05 ROBOT · LIVE OVER RWS, 06 ROBOT · RAPID FILE. It pulls a team file, compares the team's tools, feeds, speeds and
-cell with its own, simulates the program, and runs it live or writes a RAPID file. The live Run needs the tool
-check's *Live* (a measured tool set and filled-in loads), *Cell Ok* (the cell matches within 5 mm) and *Valid*; the
+cell with its own, simulates the program, and runs it live or writes a RAPID file. The live Run needs the tool check's
+*Live* (a measured tool set and the loads of both tools), *Cell Ok* (the cell matches within 5 mm) and *Valid*; the
 RAPID file needs the tool check's *Ok* and *Cell Ok*. You may explain what its checks say. You change nothing in it.
 
 ### The viewer
@@ -106,7 +106,7 @@ laptop, is the one that counts.
 
 ## Inputs: start values and ranges
 
-As shipped in 0.16.7: the start value, with the slider's range in brackets.
+As shipped in 0.16.8: the start value, with the slider's range in brackets.
 
 **`DW_Design.gh`**: *00 INPUT* at the top left, then block 04
 
@@ -115,7 +115,7 @@ As shipped in 0.16.7: the start value, with the slider's range in brackets.
 | *00 INPUT* | *Active log* | `L01` | The block name of the log to cut next |
 | | *Team name* | `Team A` | The team name, for the last line of the status |
 | | **Push the active log to the DW layers** | – | The push |
-| *04 CLAMPING INPUT* | *Clamping* | *placeholder position on the jig* | How the log is clamped. The other choice, *three probed points*, needs points touched at the robot: ask the instructor |
+| *04 CLAMPING INPUT* | *Clamping* | *placeholder position on the jig* | How the log is clamped. The other choice, *three probed points*, needs three points touched at the robot, typed into the panel *Probed R1 R2 R3 (robot frame, x,y,z)*: ask the instructor |
 | *04 CURVE INPUT* | *Assignment distance (mm)* | 30 (5 to 100) | How far from a placed log a curve may lie and still belong to it |
 | *04 PILOT HOLE INPUT* | *Pilot hole depth (mm)* | 60 (10 to 90) | How deep a pilot hole may go at most |
 
@@ -127,7 +127,7 @@ As shipped in 0.16.7: the start value, with the slider's range in brackets.
 | *01 STRATEGY* | *Step down (mm), at most the cutter radius* | 5 (1 to 20) | Depth per pass. A value above the cutter radius is cut back to the radius |
 | | *Stepover (% of the cutter diameter)* | 40 (10 to 50) | Distance between the rings of a pocket |
 | | *Feed (% of the cutter's feed)* | 100 (30 to 100) | Lowers feed and plunge together |
-| | *Safe height above stock (mm)* | 50 (10 to 200) | Raise it when the log or the jig stands above the safe plane. It also adds to each tool's travel height. Lowering it: the instructor first |
+| | *Safe height above stock (mm)* | 50 (10 to 200) | Raise it when the jig stands above the safe plane. It also adds to each tool's travel height. Lowering it: the instructor first |
 | | *Approach distance (mm)* | 20 (5 to 50) | How far before a cut the fast move stops. Raising it is fine. Lowering it: the instructor first |
 | *04 POCKET INPUT* | *Pocket depth (mm)* | 8 (1 to 60) | For curves on `DW::Pocket` itself |
 | *05 CONTOUR INPUT* | *Contour depth (mm)* | 10 (1 to 60) | For curves on `DW::Contour` itself |
@@ -138,7 +138,7 @@ As shipped in 0.16.7: the start value, with the slider's range in brackets.
 | *09 NC INPUT* | *NC file*, *NC zero in Rhino* | empty, world origin | An optional G-code file from the team's own CAM work, and where its zero sits. It gets fewer tests than a drawn cut: [An NC file (row 09)](agents-checks.md#an-nc-file-row-09) |
 | *10 ROBOT INPUT* | *Simulation* | – | Scrub it to watch the program |
 | *10 PROGRAM ORDER* | the numbered slots | – | The order of the rows. Move a wire only when the order has to change. For the free slots see [A team's own Grasshopper](../AGENTS.md#a-teams-own-grasshopper) |
-| *12 SHARE INPUT* | *Team name* | empty | Team and log, for example `Team A L01` |
+| *12 SHARE INPUT* | *Team name* | empty | The name the teacher gave, such as `team01`; with an assembly also the log, `team01 L01` |
 | | **Save team file**, **Check upload** | – | Step 4 of the [five steps](../AGENTS.md#7-what-a-team-does-five-steps) |
 
 What else is in these groups, and stays as it is: [AGENTS.md, section 7](../AGENTS.md#what-a-team-sets).
@@ -151,7 +151,7 @@ the team name, place log blocks and draw the joints on the `ASM::` layers, type 
 (*00 INPUT*, top left on the canvas), look at *04 PREVIEW ON THE JIG* and *04 STATUS*, press **Push the active log to
 the DW layers** in the same group, then go on with the
 master ([AGENTS.md, section 7](../AGENTS.md#7-what-a-team-does-five-steps), from step 3). Team and log go into
-*12 SHARE*, for example `Team A L01`: one team file per log. A push replaces everything the last one wrote. What a
+*12 SHARE*, for example `team01 L01`: one team file per log. A push replaces everything the last one wrote. What a
 team drew by hand on the `DW::` layers stays, so delete it when its log is done.
 
 | Layer | Colour (RGB) | Draw | The push makes |
