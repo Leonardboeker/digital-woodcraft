@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.17.0 – 30 December 2026
+
+**The course starts with the design**
+- One start file, `rhino/DW_Start.3dm`: ten practice logs with bark, name and an orange top line, the layers to draw
+  on, the table and the jig, and a circle on the floor where the robot stands. A team opens it, designs with the logs,
+  draws its cuts on them, puts one log on the jig and checks it. Before, a team imported one log and drew on it;
+  designing with several logs was an optional extra. The heading of `DW_Master.gh` names this file as the first step.
+- `STUDENTS.md` has six steps in this order, and its second side shows how to draw each cut in the design.
+  `docs/live_demo.md` and the guide for AI assistants follow the same path.
+- `rhino/DW_Playground.3dm` is gone: the start file replaces it. `rhino/DW_Template.3dm` and `rhino/practice_logs/` are
+  for the operator now, and for drawing straight on the jig.
+
+**`DW_Design.gh` takes what a team draws**
+- A pocket or slot curve can be drawn at any height over its log. The script moves it straight up or down onto the
+  bark. Before, a curve more than 5 mm off the scan was a STOP.
+- Every cut finds its log. A curve or a saw surface goes to the nearest one within 300 mm; before, curves only within
+  30 mm, and a saw surface without a name was not pushed. A log's name in Properties still decides, and any other name
+  is ignored.
+- A tag in Rhino shows the log of every cut. The tags `! hole left out` and `STOP misses the log` stand at the cut in the
+  design; before, they stood on the jig.
+- Nothing is left out without a word. A cut that belongs to no log and an object on a layer the script does not know,
+  such as `depth30` without the space, get a `!` line and a tag. So does a hole named after a log its line does not
+  pass; before, it was lost.
+- A drill line flatter than 30 degrees on the jig, such as a screw into the end of a post, one that begins inside the
+  wood, or a bent one is left out with a `!` line and a tag. Before, the first two were pushed and the master stopped
+  at them, and a bent line became a straight hole from its first end toward its last one. A line that begins on the
+  bark still counts: up to 10 mm under it.
+- A cut that is hidden, or whose layer is off, is not read, as in the master. Before, it was pushed.
+- An object of the wrong kind on a layer, such as a point on `ASM::Drill`, no longer leaves the green OK line beside its
+  STOP.
+- A space or an Enter after the name in *Active log* or *Team name* does no harm.
+- The STOP lines say what to do next.
+
+**Real logs in the start file**
+- A log stored from a scan (01 REDUCE, for teachers) gets the orange line and the name plate too. Storing it leaves the
+  layer `LOG::Mesh` as it is; before, it switched the bark of all logs off. The README says how the scans get into
+  `rhino/DW_Start.3dm`, and how the operator gets the file of a real log.
+- The centre line of a scanned log always runs through its seven sections. Before, one or two of them were lost now and
+  then (about 1 log in 100), and the rings ended 20 or 40 cm before the end of the log.
+
+**`DW_Master.gh` stops cuts that it lost or put in the wrong place**
+- A saw surface that lies flat, or closer to the log's end than half the kerf (3.5 mm), is red now and a STOP: the
+  plane of the bar meets no wood there. Before, *Valid* read `True`: the flat one was dropped without a word as soon as
+  the file held another cut, and the one at the end was sawn from a wrong start point.
+- An outline with two points in the same place is milled like any other. Before, the rings of such a pocket lay outside
+  its outline, and *Valid* read `True`.
+
+**Tilted holes**
+- PRC tests collisions against a simplified shape of the log that encloses all of its wood. On the practice logs that
+  shape stood up to 26 mm outside the bark, so a hole tilted by 20 degrees along the log was a STOP, although the tool
+  passed the wood. Now it stands at most 7 mm outside: one value, *Tolerance*, in *10 CELL* of `DW_Master.gh` and in
+  *03 CELL* of `DW_Robot_Operator.gh`. Holes tilted by up to 35 degrees now work in every direction on the test log.
+
 ## 0.16.8 – 28 December 2026
 
 **Logs that look like logs**

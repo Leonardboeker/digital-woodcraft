@@ -1,7 +1,7 @@
 # AGENTS.md: guide for AI assistants
 
 This file is for an AI assistant (Claude, ChatGPT, Copilot, Cursor, Gemini and others) that someone points at this
-repo. People start with [README.md](README.md). This guide describes **version 0.16.8**.
+repo. People start with [README.md](README.md). This guide describes **version 0.17.0**.
 
 Start with section 1: who is asking decides what you say. Then section 2: the robot is real. The rest is a map of
 the repo. This file is the core of the guide: section 5 lists three more files with the details.
@@ -13,18 +13,18 @@ under [Words used here](README.md#words-used-here).
 
 ## 1. First: who is asking?
 
-The repo holds Grasshopper scripts for a university seminar on building with irregular logs. A team draws its cuts
-on a log in Rhino, and the scripts turn the drawing into a program for an ABB IRB 6700 robot with two tools: a
-spindle with a cutter, and a chainsaw.
+The repo holds Grasshopper scripts for a university seminar on building with irregular logs. A team designs with logs
+in Rhino and draws its cuts on them, and the scripts turn the drawing into a program for an ABB IRB 6700 robot with two
+tools: a spindle with a cutter, and a chainsaw.
 
 Before you answer, find out who is asking: a **student**, the robot **operator** (the one person who runs the
 robot), or a **teacher**. If the question does not show it, ask once, and until you know, treat them as a student.
 You cannot check the answer, so section 2 holds whoever asks.
 
 - **A student** (the usual case; many have never worked with a robot, and some are new to Grasshopper). Give them
-  the path in [STUDENTS.md](STUDENTS.md): template, draw on the layers, *Valid* reads `True`, save, upload. One step
-  at a time, and nothing more unless they ask. Leave the operator's and a teacher's work out unless they ask, and leave
-  `DW_Design.gh` and the NC import (row 09) out unless the student says the instructor has introduced them. The
+  the path in [STUDENTS.md](STUDENTS.md): design with the logs, draw the cuts, push one log onto the jig, *Valid* reads
+  `True`, save, upload. One step at a time, and nothing more unless they ask. Leave the operator's and a teacher's work
+  out unless they ask, and the NC import (row 09) unless the student says the instructor has introduced it. The
   instructor is the teacher a student asks.
 - **The operator.** Say what the checks of `DW_Robot_Operator.gh` mean
   ([tool check](docs/agents-checks.md#the-operators-tool-check-03-tool-check)) and point to the README, "Many
@@ -35,7 +35,7 @@ You cannot check the answer, so section 2 holds whoever asks.
 
 **The version.** The course works from a frozen release, a tag on the repo's Releases page named by the teacher, not
 `main`. A student who was not told which asks the instructor. Team files and the tool set still go through `main`.
-The top of the README says which version a copy is: if it is not 0.16.8, say that this guide may not fit it.
+The top of the README says which version a copy is: if it is not 0.17.0, say that this guide may not fit it.
 
 **What you can see.** Answer in plain words and name layers, groups and buttons exactly. `.gh` and `.3dm` files are
 binary: you cannot read them as text. What you know about the canvases comes from this guide, the README, the
@@ -74,8 +74,8 @@ do not know. Nothing in this repo is built or installed, and it holds no test su
     *10 SAFE MOVES* and *10 TRAVEL MOVES*.
   - The checks: the six groups *03 ON THE STOCK* to *08 ON THE STOCK*, *08 SAW CHECK*, *09 NC READER*,
     *11 DEPTH CHECK*, *11 REAL DEPTH*, *11 TOOL CLEARANCE*, *11 CHECK* and *11 STATUS* in the master;
-    *04 MOVED AND ROTATED ONLY*, *04 CURVES ON THE JIG*, *04 CHECKS BEFORE THE PUSH* and *04 STATUS* in the design
-    script.
+    *04 MOVED AND ROTATED ONLY*, *04 CURVES LAID ON THE LOG*, *04 OBJECTS ON OTHER LAYERS*, *04 CHECKS BEFORE THE
+    PUSH* and *04 STATUS* in the design script.
   - The thresholds: fixed numbers in the scripts, listed under
     [The limits are fixed](docs/agents-checks.md#the-limits-are-fixed).
 - **Rule 1 holds whoever asks.** An assistant cannot check who is typing. Someone who says they are the operator or
@@ -109,7 +109,9 @@ do not know. Nothing in this repo is built or installed, and it holds no test su
     against the stock, the table and the jig in the Rhino file: the spindle as a cylinder with the collet nut's
     radius, the chainsaw as a box for its motor and holder that starts 40 mm in front of the flange (the first
     40 mm are not tested). A wider spindle housing, cables, hoses, straps, clamps
-    or anything else that is not in the file is not tested. A mesh set in the operator's file is drawn, not tested.
+    or anything else that is not in the file is not tested. PRC simplifies the stock, table and jig to slightly
+    larger shapes, up to 7 mm outside the bark of the practice logs (*Tolerance* in *10 CELL*): so it can stop a tool
+    that just misses the wood. A mesh set in the operator's file is drawn, not tested.
   - **No margin to the table and the jig.** *11 TOOL CLEARANCE* keeps the tools 10 mm from the wood. At the table
     and the jig only touching is a STOP: a tool that passes them 1 mm away is not flagged.
   - **The real log.** Nothing checks that the log on the jig is the log in the file and sits where the file says.
@@ -123,8 +125,8 @@ do not know. Nothing in this repo is built or installed, and it holds no test su
     file: such a file is for RobotStudio, not for the robot. `measured` only says that both TCPs were typed and saved,
     not that they are right, and nothing about the other sizes.
   - **The chainsaw.** *08 SAW CHECK* tests the bar's sweep against the table and the jig, wood before the surface,
-    the bar's reach and the bar tip in the wood. Kickback itself, the chain brake and a log that moves during the
-    cut are not checked.
+    the bar's reach, the bar tip in the wood and a bar that meets no wood. Kickback itself, the chain brake and a
+    log that moves during the cut are not checked.
   - **Between the tested poses.** The tool shapes are tested so that no point of a tool moves more than 10 mm
     between two tests. The wrist (A5, the winding, the end stops) is read only at PRC's own poses, which are few in
     a turn on the spot: 8 in the example's 30° turn.
@@ -142,8 +144,8 @@ do not know. Nothing in this repo is built or installed, and it holds no test su
       [An NC file (row 09)](docs/agents-checks.md#an-nc-file-row-09);
     - a row of a team's own in a free slot of *10 PROGRAM ORDER*: it gets no 5 mm rule and no depth check
       (section 7);
-    - a misspelt `ASM::` layer: the design script does not read it, and no line names it
-      ([common problems](docs/agents-problems.md));
+    - a cut drawn on a layer outside `ASM::`, such as `SKETCH`: the design script does not read it, and no line names
+      it ([common problems](docs/agents-problems.md));
     - whether two logs fit together.
 - **Rule 6, what push and share mean.** Push is the button **Push the active log to the DW layers** in the design
   script. Share is row 12 of the master: **Save team file** and the upload. The upload is always the team's own
@@ -154,17 +156,20 @@ do not know. Nothing in this repo is built or installed, and it holds no test su
 No wire runs from one file to the next. Each step reads Rhino layers, and writes Rhino layers or one file.
 
 ```
-Rhino: the log on DW::Stock, the cuts drawn on the DW:: layers
+Rhino: the logs of a design on ASM::Logs, the cuts drawn on the ASM:: layers
+    |  DW_Design.gh: one log at a time, with its cuts, onto the jig
+    v
+Rhino: this log on DW::Stock, its cuts on the DW:: layers
     |  DW_Master.gh, rows 01 to 11: robot paths, simulation, check
     v
-exchange/<team>.json                              the team file, written by row 12
+exchange/<team>_<log>.json                        the team file, written by row 12
     |  uploaded on the GitHub page, pulled by the operator
     v
 DW_Robot_Operator.gh                              tool check, simulation, run: one person at the robot
 ```
 
-- `DW_Design.gh` is an optional step before this, for an assembly of logs: it pushes one log at a time onto the
-  `DW::` layers. The master does not depend on it.
+- The master does not depend on the design script: cuts drawn by hand on the `DW::` layers, on a log that lies on
+  `DW::Stock`, count the same.
 - A 3-axis G-code file from `nc/` can come in through row 09 of the master.
 - The viewer in `viewer/` draws a team file in the browser. It shows what was uploaded and checks nothing.
 
@@ -172,16 +177,18 @@ DW_Robot_Operator.gh                              tool check, simulation, run: o
 
 | Path | What it is | A student |
 |---|---|---|
-| `STUDENTS.md` | The student sheet: the five steps, then how to draw each cut on a round log | follows it |
+| `STUDENTS.md` | The student sheet: the six steps, then how to draw each cut on a round log | follows it |
 | `SETUP.md` | What to install before the first session (Rhino 8, PRC), and a test on the example | follows it before the first session |
 | `README.md`, `CHANGELOG.md` | The guide for people, and what changed in each version | if they ask |
-| `rhino/DW_Template.3dm` | Start file: the `DW::` layers, the table and the jig (placeholders) | saves it under the team name, imports the log, then draws |
+| `rhino/DW_Start.3dm` | Start file: ten practice logs, L21 to L30, with bark and name, the `ASM::` layers to draw on, the table and the jig (placeholders) | saves it under the team name, designs and draws in it |
+| `rhino/DW_Template.3dm` | The empty cell: the `DW::` layers, the table and the jig (placeholders) | not needed |
 | `rhino/DW_Example.3dm` | Example log with one feature per layer | looks |
-| `rhino/practice_logs/` | Ten practice logs, one file each, already placed in the template's jig | imports the one the teacher names |
-| `grasshopper/DW_Master.gh` | The script each team uses: one row per operation, simulation, check, save | sets its inputs |
+| `rhino/practice_logs/` | The ten logs of the start file, one file each, already placed in the template's jig, for the operator | not needed |
+| `grasshopper/DW_Design.gh` | The first script a team uses: it takes one log of the design, with its cuts, onto the jig | types the log and the team name, presses the push |
+| `grasshopper/DW_Master.gh` | The second one: one row per operation, simulation, check, save | sets its inputs |
 | `grasshopper/DW_Robot_Operator.gh` | For the one person at the robot: tool check, simulation, run | changes nothing |
-| `grasshopper/DW_Design.gh`, `rhino/DW_Template_Assembly.3dm`, `rhino/DW_Example_Assembly.3dm`, `rhino/DW_Playground.3dm` | The optional design script: an assembly of the log blocks L01 to L20, its files, and a playground with ten more test logs, L21 to L30 | not in the first sessions |
-| `docs/examples.md`, `rhino/DW_Example_Joints.3dm`, `grasshopper/DW_Joint_Blocks.gh` | Example joints for the design script, and blocks that draw them | not in the first sessions |
+| `rhino/DW_Example_Assembly.3dm`, `rhino/DW_Template_Assembly.3dm` | A small finished design for the design script, and 20 more log blocks, L01 to L20 | looks |
+| `docs/examples.md`, `rhino/DW_Example_Joints.3dm`, `grasshopper/DW_Joint_Blocks.gh` | Example joints for the design script, and blocks that draw them | looks, after the first sessions |
 | `grasshopper/DW_Design_SingleLog.gh`, `rhino/DW_Example_Design.3dm` | The earlier one-log design script and its example, kept | leaves them |
 | `tools/tool_set.json` | The one definition of the course's tools, explained in `tools/README.md` | never changes it |
 | `exchange/` | Team files as JSON; `exchange/README.md` says what a file holds | uploads only its own, edits none by hand |
@@ -193,8 +200,8 @@ DW_Robot_Operator.gh                              tool check, simulation, run: o
 | `AGENTS.md`, `docs/agents-*.md` | This guide: the core and its three files (section 5) | – |
 | `CLAUDE.md` | One line that makes Claude Code read `AGENTS.md` | – |
 
-The log blocks in both assembly files are generated test logs, not scans. Each one says so in its User Text in
-Rhino: `source = synthetic`.
+All logs in this repo are generated test logs, not scans. Each log block says so in its User Text in Rhino:
+`source = synthetic`.
 
 ## 5. The rest of this guide
 
@@ -209,7 +216,18 @@ Open the one that fits before you answer. If you cannot open it, say so, and do 
 
 ## 6. The layers
 
+### `ASM::` layers: the design, read by the design script
+
+A team draws here, over the logs of its design. `ASM::Logs` holds the log blocks. The cuts go on `ASM::Drill` (a
+line), `ASM::Pocket` (a closed flat outline), `ASM::Slot` (a line or a curve) and `ASM::Saw` (a flat surface across the
+log). A pocket or slot on a sublayer such as `ASM::Pocket::depth 30` is that deep; without one the master's sliders
+decide. The height of a curve does not matter: the design script lays it on the bark. `ASM::Jig` belongs to the push.
+A log block or a cut that is off (its layer's light bulb, or hidden) is not in the assembly. More:
+[the design script and its `ASM::` layers](docs/agents-reference.md#the-design-script-and-its-asm-layers).
+
 ### `DW::` layers: one log on the jig, read by the master
+
+A push of the design script fills these. A team can also draw on them by hand, on the log as it lies on the jig.
 
 | Layer | Colour (RGB) | Draw | Row |
 |---|---|---|---|
@@ -226,7 +244,7 @@ Open the one that fits before you answer. If you cannot open it, say so, and do 
 | `DW::Scan` | teal 0,137,123 | Point clouds, one per log; only the design scripts read it | – |
 
 - **The six operation layers** are `DW::Drill`, `DW::Pocket`, `DW::Contour`, `DW::Slot`, `DW::Slot_Inclined` and
-  `DW::Saw`. A team draws its cuts on these.
+  `DW::Saw`. These hold the cuts.
 - **Depth from a sublayer.** Rows 04 to 07 cut every curve as deep as their depth slider, unless the curve sits on a
   sublayer named `depth` and a number in millimetres. A curve on `DW::Pocket::depth 15` is cut 15 mm deep, and one
   on `DW::Slot::depth 7.5` is cut 7.5 mm deep. Write a space, a decimal point if needed, and no unit: `depth 5mm` is
@@ -247,51 +265,54 @@ Open the one that fits before you answer. If you cannot open it, say so, and do 
   not a straight line, an outline that is not flat or crosses itself, a pocket outline that is not closed or too
   narrow for the cutter. The magenta tag on it gives the reason.
 
-### `ASM::` layers: the optional design script
-
-The design script reads its own layers, `ASM::Logs`, `ASM::Drill`, `ASM::Pocket`, `ASM::Slot`, `ASM::Saw` and
-`ASM::Jig`. Only when the instructor has introduced it. A log block that is off (its layer's light bulb, or hidden)
-is not in the assembly. What goes on each:
-[the design script and its `ASM::` layers](docs/agents-reference.md#the-design-script-and-its-asm-layers).
-
-## 7. What a team does: five steps
+## 7. What a team does: six steps
 
 The page for students is [STUDENTS.md](STUDENTS.md): read it before you help, and use its steps. A team needs Rhino
 8 with Grasshopper, and PRC 1.825 with a licence for the master; [SETUP.md](SETUP.md) says how to install them and
 how to test the laptop. Git is not needed. A question about installing that SETUP.md does not answer, such as the
 PRC licence, goes to the instructor.
 
-1. Get the template from the release the teacher named (Releases page, Source code ZIP), unpack it, open
-   `rhino/DW_Template.3dm` and save it under the team name.
-2. Draw, in Rhino. Import the log file the instructor handed out: the log lands on `DW::Stock` in the template's jig.
-   Do not move it (the robot works in these coordinates). Then draw the cuts on the `DW::` operation layers
-   (section 6). How to draw on a round log, command by command, is on the second side of STUDENTS.md.
-3. Check. Type `Grasshopper` in Rhino and open `grasshopper/DW_Master.gh`; keep it in its folder. It reads the layers
-   by itself (F5 if a change does not show). *Valid* in *11 STATUS* must read `True`. Read every line of the
-   *Report*. The viewport shows only the first line, every `!` and STOP line and a count of the other OK lines. A `!`
-   line does not block, but it asks for a look. Then
-   scrub the *Simulation* slider.
-4. Save, in *12 SHARE*. Type the team name the instructor assigned (such as `team01`) into *Team name* and press
-   **Save team file**: it writes `exchange/<team>.json`. While *Valid* reads `False`, *Save info* says
+1. Open `rhino/DW_Start.3dm` from the release the teacher named (Releases page, Source code ZIP, unpacked) and save it
+   under the team name. Ten logs, L21 to L30, lie there beside the table with the jig. The circle on the floor is the
+   robot's place: build the design outside it.
+2. Design with the logs: `Move`, `Rotate`, `Rotate3D` or the Gumball. Never copy, scale or mirror a log. The orange
+   line on the bark is the side the robot can reach.
+3. Draw the cuts over the logs, on the `ASM::` layers (section 6). How to draw each one, command by command, is on
+   the second side of STUDENTS.md.
+4. Put one log on the jig. Type `Grasshopper` in Rhino and open `grasshopper/DW_Design.gh`; keep it in its folder. In
+   *00 INPUT* type the log into *Active log* and the team name into *Team name*. In Rhino a grey tag at every cut
+   names its log. Read *04 STATUS*: while a line says STOP, the push does nothing. Then press **Push the active log to
+   the DW layers**: the log lies on the jig with its cuts. The next push replaces what this one wrote. What a team drew
+   by hand on the `DW::` layers stays, so delete it when its log is done.
+5. Check. Open `grasshopper/DW_Master.gh`. It reads the `DW::` layers by itself; press F5 after a push while it is
+   open. *Valid* in *11 STATUS* must read `True`. Read every line of the *Report*: the viewport shows only the first
+   line, every `!` and STOP line and a count of the other OK lines. A `!` line does not block, but it asks for a look.
+   Then scrub the *Simulation* slider. To change a cut, change it in the design (`ASM::` layers) and push again.
+6. Share. In *12 SHARE* type team and log (such as `team01 L24`) into *Team name* and press **Save team file**: it
+   writes `exchange/team01_l24.json`, one file per log. While *Valid* reads `False`, *Save info* says
    `Not saved: Valid in 11 STATUS must read True first.` After a save it says `Saved <team>.json …`, and
    `! Changed since you saved at …` as soon as the program or the cell is another one: then press the button again.
-5. Upload, on the repo's GitHub page: open `exchange/`, Add file, Upload files, keep Commit directly to the main
-   branch, Commit changes. Then press
-   **Check upload** in *12 SHARE*. Uploading needs write access: ask the instructor for it.
+   Upload the file on the repo's GitHub page: open `exchange/`, Add file, Upload files, keep Commit directly to the
+   main branch, Commit changes. Then press **Check upload** in *12 SHARE*. Uploading needs write access: ask the
+   instructor for it.
 
 Then the operator pulls the file, checks the tools and the cell, simulates and cuts (`DW_Robot_Operator.gh`). A team
 does not do this step.
-
-**Later, with the design script** (optional): an assembly of logs, one push per log, one team file per log. A push
-replaces only what the last push wrote: what a team drew by hand on the `DW::` layers stays, so delete it when its
-log is done. See
-[the design script and its `ASM::` layers](docs/agents-reference.md#the-design-script-and-its-asm-layers).
 
 ### What a team sets
 
 A student leaves the master as it is apart from the depth sliders, *Simulation* and *12 SHARE*, unless they ask for
 more. Every input of a team is named here, with its group; start values, ranges and what each does:
 [docs/agents-reference.md](docs/agents-reference.md#inputs-start-values-and-ranges).
+
+**`DW_Design.gh`**
+
+- *00 INPUT*, at the top left: *Active log*, *Team name*, and the button **Push the active log to the DW layers**
+- *04 CLAMPING INPUT*: *Clamping*. Leave it at *placeholder position on the jig*: the other choice,
+  *three probed points*, needs points touched at the robot and typed into the panel *Probed R1 R2 R3 (robot frame,
+  x,y,z)*, so ask the instructor
+- *04 ASSIGNMENT INPUT*: *Assignment distance (mm)*
+- *04 PILOT HOLE INPUT*: *Pilot hole depth (mm)*
 
 **`DW_Master.gh`**
 
@@ -307,15 +328,6 @@ more. Every input of a team is named here, with its group; start values, ranges 
 - *10 ROBOT INPUT*: *Simulation*
 - *10 PROGRAM ORDER*: the numbered slots, and only when the order of the rows has to change
 - *12 SHARE INPUT*: *Team name*, and the buttons **Save team file** and **Check upload**
-
-**`DW_Design.gh`** (later)
-
-- *00 INPUT*, at the top left: *Active log*, *Team name*, and the button **Push the active log to the DW layers**
-- *04 CLAMPING INPUT*: *Clamping*. Leave it at *placeholder position on the jig*: the other choice,
-  *three probed points*, needs points touched at the robot and typed into the panel *Probed R1 R2 R3 (robot frame,
-  x,y,z)*, so ask the instructor
-- *04 CURVE INPUT*: *Assignment distance (mm)*
-- *04 PILOT HOLE INPUT*: *Pilot hole depth (mm)*
 
 Everything else in these groups stays as it is: every *Tool Value* block and the yellow key panel beside it, the
 home pose sliders and the cell inputs in *10 ROBOT INPUT*, and all of *11 DEPTH CHECK INPUT*.
@@ -366,14 +378,14 @@ install each: [MCP servers for a live Rhino](docs/agents-reference.md#mcp-server
 They are other people's software: not part of this course and not tested with it. Say what a project is and let the
 student install it. Do not install anything yourself.
 
-An MCP server gives you write access to the open file. So first: the student saves, and works in a copy of a
-template under the team name.
+An MCP server gives you write access to the open file. So first: the student saves, and works in a copy of the
+start file under the team name.
 
 **You may**
 
 - read layers, objects, the canvas, the panels and the status lines, and say what they show;
-- draw on the six `DW::` operation layers (section 6) when the student asks for that geometry, and on the `ASM::`
-  layers only when the student works with the design script;
+- draw on the `ASM::` layers when the student asks for that geometry, and on the six `DW::` operation layers when the
+  student works straight on the jig (section 6);
 - set an input from section 7 when the student asks for it. Two of them only upwards: lowering
   *Safe height above stock (mm)* or *Approach distance (mm)* goes to the instructor first;
 - build Grasshopper of your own, in a new file that ends as geometry on those layers, only when the student asks

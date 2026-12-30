@@ -6,8 +6,8 @@ script reads it (log blocks on `ASM::Logs`, your lines and surfaces on the `ASM:
 
 - **Simulation only.** For every log that is cut, Valid in 11 STATUS reads `True` with the placeholder tool set.
   Nothing was cut on the robot. Times are simulated program times and will differ with the real tools.
-- **Not for the first sessions.** The design script is [a proposal](../README.md#dw_designgh--a-proposal), not a fixed
-  part of the seminar. The first sessions use the [student sheet](../STUDENTS.md).
+- **After the first sessions.** They start with the [student sheet](../STUDENTS.md) and one simple cut. What the design
+  script does: [README](../README.md#dw_designgh-from-the-design-to-the-jig).
 
 ![The eight joints, put together](img/examples/overview.jpg)
 

@@ -3,7 +3,7 @@
 This file belongs to [AGENTS.md](../AGENTS.md), the guide for AI assistants in this repo. Read that first: its
 section 2 holds the safety rules, and they hold for everything here. Names are written as there: code font for a
 file, a layer, a key, a command or a message, italics for a name on a Grasshopper canvas, bold for a button. This file
-describes **version 0.16.8**.
+describes **version 0.17.0**.
 
 - [What the checks cover in this version](#what-the-checks-cover-in-this-version): the lines of both status
   lists, the moves between the cuts, the fixed limits, NC files, the operator's checks.
@@ -63,23 +63,29 @@ lines: the nine counts, the line on PRC's answer, five lines of *11 TOOL CLEARAN
 
 The same kind of list before a push, in the panel *Status*; top left in every viewport stand the first line, every
 `!` and STOP line and a count of any other OK lines. The push works only while no line says STOP. The seven STOP
-lines, here with L01 as the active log:
+lines, here with L24 as the active log:
 
-- `STOP No active log: type a log's block name (L01 ...) into Active log`
-- `STOP L01 is placed 2x on ASM::Logs (off logs do not count): place it once`
-- `STOP L01 is scaled or mirrored: move and turn it only`
-- `STOP Clamping does not fit: probed points over 5 mm off the reference points of L01`
-- `STOP No fine scan for L01: a teacher stores it with 01 REDUCE`
-- `STOP Nothing to push: L01 has no drill line, curve or saw surface`
-- `STOP Curves off the scan (over 5 mm): 1. The master would stop: move them onto the log or delete them`
+- `STOP No active log: type the name of a log (such as L21) into Active log`
+- `STOP L24 is placed 2x on ASM::Logs (off logs do not count): place it once`
+- `STOP L24 is scaled or mirrored: move and turn it only`
+- `STOP Clamping does not fit: probed points over 5 mm off the reference points of L24`
+- `STOP No fine scan for L24: a teacher stores it with 01 REDUCE`
+- `STOP L24 has no cut yet: draw one over it on ASM::Drill, Pocket, Slot or Saw, or change Active log`
+- `STOP 1 curve(s) miss the log: move them over it or delete them`
 
 A block that the status depends on, however far back it sits, adds a STOP line of its own and holds the push when it
 is switched off (locked) or in error. The line names the block, for example
 `STOP Check: log placed once failed or is switched off: it is locked`. Never switch a block off to get a push
 through.
 
-One line only warns: `! 1 drill line(s) too steep for the nut, left out`. The OK line says what goes out, and the
-last line names the next steps in the master ([How to check a result](#how-to-check-a-result)).
+Three lines only warn. What they name is not pushed, and a tag in Rhino marks it:
+
+- `! 1 drill line(s) left out: draw a straight line from outside the wood, on the side of the top line, and tilt it less`
+- `! 1 cut(s) belong to no log, left out: move them to a log or type its name in Properties (a hole is a line that begins outside the log)`
+- `! 1 object(s) on a layer that is not read: use Drill, Pocket, Slot, Saw or a sublayer such as depth 30`
+
+The OK line says what goes out, and the last line names the next steps in the master
+([How to check a result](#how-to-check-a-result)).
 
 ### The moves between the cuts
 
@@ -185,17 +191,18 @@ STOP says that the checks passed. It does not say that the program is safe: name
 
 - *02 TABLE*, panel *Logs in the library*: one line per log block.
 - *04 OPERATION -> LOG*, three panels: which log each drill line, curve and saw surface goes to. `none` means no log,
-  so it is not pushed. `no log name, not pushed` is a saw surface without a name.
+  so it is not pushed. In Rhino a grey tag at every cut says the same: `L24`, or `! no log`.
 - *04 MOVED AND ROTATED ONLY*, panel *Scaled or mirrored (not allowed)*: it lists every log that was scaled or
   mirrored.
 - *04 STATUS*, panel *Status*, and top left in every viewport the first line, every `!` and STOP line and a count of
-  any other OK lines. For the example, with L01 as the active log, it reads:
+  any other OK lines. For `rhino/DW_Example_Assembly.3dm`, with L01 as the active log, it reads:
   - `OK Ready to push L01: 2 drill line(s), 1 curve(s), 0 saw surface(s)`
-  - `Next in DW_Master: F5, 11 CHECK, 12 SHARE: Team A L01`
-- A STOP line holds the push: [all seven](#the-design-script-04-status) stand above. A `!` line warns that a
-  drill line is left out.
-- Tags in the viewport mark what a line is about: `! too steep for the nut` at a drill line that is left out,
-  `STOP off the scan` at a curve.
+  - `Next in DW_Master: F5, 11 CHECK, 12 SHARE: team01 L01`
+- A STOP line holds the push: [all seven](#the-design-script-04-status) stand above. A `!` line warns that something
+  is left out.
+- Tags in the viewport mark what a line is about, at the cut where it was drawn: `! hole left out` at a drill line that
+  is left out, `! layer not read` at an object on a layer the script does not know (or on `ASM::Logs`, if it is no
+  log), `STOP misses the log` at a curve.
 - The counts in the OK line must be what the team drew for that log.
 - *04 PREVIEW ON THE JIG* shows the active log on the jig before the push.
 
@@ -242,9 +249,10 @@ STOP says that the checks passed. It does not say that the program is safe: name
   `crosses itself` or `too narrow for the cutter`; `STOP saw cut cannot run`; `STOP too deep for the cutter`; `!
   uneven depth`. Red tags mark the poses a STOP line of *11 TOOL CLEARANCE* is about.
 - *08 SAW CHECK*, panel *Saw check, one line per cut*. Each line counts: `bar hits table or jig`,
-  `wood before the surface`, `bar too short`, `bar tip in the wood` and
-  `deep cut between two supports (pinch, warning)`. The last one only warns, and only in this panel: no line of
-  *11 STATUS* shows it. The caption's advice for it: cut through in the overhang, outside the cradles.
+  `wood before the surface`, `bar too short`, `bar tip in the wood`, `deep cut between two supports (pinch, warning)`
+  and `no wood in the plane of the bar` (the surface lies flat, or closer to the log's end than half the kerf). The
+  pinch only warns, and only in this panel: no line of *11 STATUS* shows it. The caption's advice for it: cut through
+  in the overhang, outside the cradles.
 - *11 WHAT THE CUTS NEED*, panel *The cuts need*, for example `cuts need stickout 96.8 mm, flute 24.6 mm`. An NC
   path does not count in this line.
 - Panels *Time (s)* and *RAPID*, also in *11 STATUS*: the program time and the RAPID code.
@@ -307,9 +315,10 @@ from memory.
   when the tools are measured.
 - **The cut follows the drawn curve, not the wood.** A flat outline on a bent log cuts deeper where the wood stands
   higher, and less deep, or only air, where it lies lower. So an outline belongs at the wood's highest point. The
-  checks count this: *11 DEPTH CHECK* adds the wood that stands above the curve, *11 REAL DEPTH* warns from 5 mm,
-  and *11 TOOL CLEARANCE* tests the collet nut against the wood at every pose. Still never promise a depth in the
-  wood: the number on the layer is the depth below the drawn curve.
+  design script puts it there: before the push it moves every curve straight up or down until the first of its eighth
+  points touches the bark. The checks count the rest: *11 DEPTH CHECK* adds the wood that stands above the curve, *11
+  REAL DEPTH* warns from 5 mm, and *11 TOOL CLEARANCE* tests the collet nut against the wood at every pose. Still
+  never promise a depth in the wood: the number on the layer is the depth below the drawn curve.
 - **Shape of a cut:** a pocket outline is closed and flat, does not cross itself and is wider than the cutter. Any
   such shape is cleared, an L, a U or a cross too. Inside corners keep the cutter's radius, and in a neck narrower
   than the cutter the wood stays, without a message. A slot is exactly as wide as the cutter. An inclined slot is a
@@ -317,13 +326,17 @@ from memory.
   cutter outside, on the line or inside. On an open curve, outside is the right-hand side of the drawing direction,
   seen from above.
 - **Drill lines:** the drill follows the line, and the higher end is the entry. A level line has no higher end: tilt
-  it a little.
+  it a little. Tilt a line by up to 35 degrees from upright. In a test on L24 with a 60 mm hole that worked in every
+  direction; at 45 degrees, with its upper end leaning away from the robot, the hole was a STOP (`Robot positions
+  colliding`).
 - **Pilot holes from the design script:** the line may stick out of the wood at both ends. The hole starts where the
   line first meets the log, and goes as deep as the wood, the *Pilot hole depth (mm)* and the nut allow. A tilted
   line brings the nut closer to the wood, so its hole is shorter: at most stickout − 10 / cos(tilt) − nut radius ×
   tan(tilt), in millimetres, rounded down to 0.1 mm. The tilt is measured from the surface where the line goes in (the
   angle between the line and the scan's surface normal there), as in the master; on sloping wood this differs from the
-  tilt from the vertical. A line too steep for 10 mm of pilot hole is left out: *04 STATUS* counts it and tags it.
+  tilt from the vertical. A line too tilted for 10 mm of pilot hole, flatter than 30 degrees on the jig, or begun
+  more than 10 mm inside the wood is left out: *04 STATUS* counts it and tags it. So a screw into the end of a log gets
+  no hole, and neither does a line that starts in the middle of the log.
 - **Chainsaw:** one flat surface per cut, drawn across the whole log and at least 50 mm past the far side. Its
   bottom edge is the depth. A tilted surface gives a bevel. The bar must reach across the log, and its tip must stay
   out of the wood.

@@ -3,7 +3,7 @@
 This file belongs to [AGENTS.md](../AGENTS.md), the guide for AI assistants in this repo. Read that first: its
 section 2 holds the safety rules, and they hold for everything here. Names are written as there: code font for a
 file, a layer, a key, a command or a message, italics for a name on a Grasshopper canvas, bold for a button. This file
-describes **version 0.16.8**.
+describes **version 0.17.0**.
 
 - [The scripts](#the-scripts): `DW_Design.gh`, `DW_Master.gh`, `DW_Robot_Operator.gh` and the viewer, row by row.
 - [Inputs: start values and ranges](#inputs-start-values-and-ranges): every input a team sets.
@@ -14,7 +14,7 @@ describes **version 0.16.8**.
 
 ## The scripts
 
-### `DW_Design.gh` (optional)
+### `DW_Design.gh`
 
 *00 START HERE* at the top left, then four blocks, one row each, read top to bottom. Blue groups hold what a team
 sets, in Rhino or on the canvas. Grey groups are the steps. Red groups write into the Rhino file. Yellow groups only
@@ -37,7 +37,7 @@ What a push does:
 - It takes the joints of **one** log, the active log, back into that log's own frame and onto the jig.
 - It writes:
   - pilot holes on `DW::Drill`;
-  - pocket and slot curves on their `DW::Pocket::depth …` and `DW::Slot::depth …` layers;
+  - pocket and slot curves, laid on the bark, on their `DW::Pocket::depth …` and `DW::Slot::depth …` layers;
   - saw surfaces on `DW::Saw`;
   - the log's fine scan mesh on `DW::Stock`;
   - a copy of the log block on `ASM::Jig`.
@@ -52,8 +52,7 @@ What a push does:
   - its clamping fits;
   - its fine scan was found;
   - it has something to push;
-  - each of its curves lies on the scan, tested as the master tests it: the 5 mm rule in
-    [AGENTS.md, section 6](../AGENTS.md#6-the-layers);
+  - none of its curves lies beside it, seen from above the log;
   - no block that feeds *04 STATUS* is switched off or in error.
 - Rhino must be idle: if a command runs, press Esc and push again.
 
@@ -106,17 +105,17 @@ laptop, is the one that counts.
 
 ## Inputs: start values and ranges
 
-As shipped in 0.16.8: the start value, with the slider's range in brackets.
+As shipped in 0.17.0: the start value, with the slider's range in brackets.
 
 **`DW_Design.gh`**: *00 INPUT* at the top left, then block 04
 
 | Group | Input | Start value | What it is |
 |---|---|---|---|
-| *00 INPUT* | *Active log* | `L01` | The block name of the log to cut next |
-| | *Team name* | `Team A` | The team name, for the last line of the status |
+| *00 INPUT* | *Active log* | `L21` | The name of the log to cut next |
+| | *Team name* | `team01` | The team name, for the last line of the status |
 | | **Push the active log to the DW layers** | – | The push |
 | *04 CLAMPING INPUT* | *Clamping* | *placeholder position on the jig* | How the log is clamped. The other choice, *three probed points*, needs three points touched at the robot, typed into the panel *Probed R1 R2 R3 (robot frame, x,y,z)*: ask the instructor |
-| *04 CURVE INPUT* | *Assignment distance (mm)* | 30 (5 to 100) | How far from a placed log a curve may lie and still belong to it |
+| *04 ASSIGNMENT INPUT* | *Assignment distance (mm)* | 300 (20 to 500) | How far from a log a curve or a saw surface may lie and still belong to it |
 | *04 PILOT HOLE INPUT* | *Pilot hole depth (mm)* | 60 (10 to 90) | How deep a pilot hole may go at most |
 
 **`DW_Master.gh`**
@@ -138,42 +137,46 @@ As shipped in 0.16.8: the start value, with the slider's range in brackets.
 | *09 NC INPUT* | *NC file*, *NC zero in Rhino* | empty, world origin | An optional G-code file from the team's own CAM work, and where its zero sits. It gets fewer tests than a drawn cut: [An NC file (row 09)](agents-checks.md#an-nc-file-row-09) |
 | *10 ROBOT INPUT* | *Simulation* | – | Scrub it to watch the program |
 | *10 PROGRAM ORDER* | the numbered slots | – | The order of the rows. Move a wire only when the order has to change. For the free slots see [A team's own Grasshopper](../AGENTS.md#a-teams-own-grasshopper) |
-| *12 SHARE INPUT* | *Team name* | empty | The name the teacher gave, such as `team01`; with an assembly also the log, `team01 L01` |
-| | **Save team file**, **Check upload** | – | Step 4 of the [five steps](../AGENTS.md#7-what-a-team-does-five-steps) |
+| *12 SHARE INPUT* | *Team name* | empty | The name the teacher gave and the log, such as `team01 L24`: one file per log |
+| | **Save team file**, **Check upload** | – | Step 6 of the [six steps](../AGENTS.md#7-what-a-team-does-six-steps) |
 
 What else is in these groups, and stays as it is: [AGENTS.md, section 7](../AGENTS.md#what-a-team-sets).
 
 ## The design script and its `ASM::` layers
 
-`DW_Design.gh` is optional, and not for the first sessions. It pushes **one log at a time** of an assembly onto the
-`DW::` layers, and the master then reads it like any drawing. The steps: save `rhino/DW_Template_Assembly.3dm` under
-the team name, place log blocks and draw the joints on the `ASM::` layers, type the log to cut into *Active log*
-(*00 INPUT*, top left on the canvas), look at *04 PREVIEW ON THE JIG* and *04 STATUS*, press **Push the active log to
-the DW layers** in the same group, then go on with the
-master ([AGENTS.md, section 7](../AGENTS.md#7-what-a-team-does-five-steps), from step 3). Team and log go into
-*12 SHARE*, for example `team01 L01`: one team file per log. A push replaces everything the last one wrote. What a
-team drew by hand on the `DW::` layers stays, so delete it when its log is done.
+The design script pushes **one log at a time** of a design onto the `DW::` layers, and the master then reads it like
+any drawing. The steps: [AGENTS.md, section 7](../AGENTS.md#7-what-a-team-does-six-steps). A push replaces everything
+the last one wrote. What a team drew by hand on the `DW::` layers stays, so delete it when its log is done.
 
 | Layer | Colour (RGB) | Draw | The push makes |
 |---|---|---|---|
-| `ASM::Logs` | brown 120,85,50 | Log blocks: `Insert` L01 to L20, then `Move`, `Rotate`, `Rotate3D` or the Gumball. Never scale or mirror. A log may lie on a sublayer (`ASM::Logs::L21` in `rhino/DW_Playground.3dm`). A log that is off, by its layer's light bulb or hidden, is not in the assembly | the active log's scan on `DW::Stock` |
+| `ASM::Logs` | brown 120,85,50 | The log blocks. `Move`, `Rotate`, `Rotate3D` or the Gumball; never copy, scale or mirror. In `rhino/DW_Start.3dm` each lies on a sublayer of its own (`ASM::Logs::L21`). A log that is off, by its layer's light bulb or hidden, is not in the assembly | the active log's scan on `DW::Stock` |
 | `ASM::Drill` | red 214,39,40 | A screw or a bolt: a line along its axis, through all the logs it holds | a pilot hole in each log, on `DW::Drill` |
-| `ASM::Pocket::depth 30` | orange 255,127,14 | A lap or a mortise: a closed flat outline at the wood's highest point | a pocket that deep, on `DW::Pocket::depth 30` |
-| `ASM::Slot::depth 20` | pink 227,119,194 | A groove: its centre line on the log | a slot that deep, on the matching `DW::Slot::depth …` layer |
-| `ASM::Saw` | olive 188,189,34 | An angled cut: a flat surface facing the waste, named after its log | a chainsaw cut, on `DW::Saw` |
+| `ASM::Pocket` | orange 255,127,14 | A lap or a mortise: a closed flat outline over the log, at any height. On the sublayer `depth 30` it is 30 mm deep | a pocket, on `DW::Pocket` or `DW::Pocket::depth 30` |
+| `ASM::Slot` | pink 227,119,194 | A groove: its centre line over the log, at any height. On the sublayer `depth 20` it is 20 mm deep | a slot, on the matching `DW::Slot` layer |
+| `ASM::Saw` | olive 188,189,34 | A saw cut: a flat surface across the log, facing the waste | a chainsaw cut, on `DW::Saw` |
 | `ASM::Jig` | dark grey 90,90,90 | Nothing: the push puts a copy of the active log block here | – |
 
-- Other depths: add a sublayer, for example `ASM::Pocket::depth 15`. Other sublayers are not read, except those of
-  `ASM::Logs`.
+- Other depths: add a sublayer, for example `ASM::Pocket::depth 15`, with the space. A curve on `ASM::Pocket` itself gets
+  the depth of the master's slider. An object on any other layer under `ASM::` is not pushed; *04 STATUS* counts it and
+  tags it.
+- `SKETCH`, in the start file, is for free lines. No script reads it.
 - There is no `ASM::` layer for contours or inclined slots. A team draws those straight on `DW::Contour` and
   `DW::Slot_Inclined`, on the log as it lies on the jig.
-- **Which log a drawing belongs to.** A curve belongs to the placed log nearest to its middle, within 30 mm
-  (*Assignment distance (mm)*). A drill line goes into every log it passes. A name decides instead: give the object
-  the log's name (Properties, Name), for example `L01`. A saw surface needs its log's name; without one it is not
-  pushed. A log that is off is not a placed log: an unnamed curve drawn on it goes to the nearest log that is on, if
-  one lies within that distance, and is pushed with it. A named joint stays with its log.
-- The `LOG::` layers (`LOG::Curves`, `LOG::Scan`, `LOG::Mesh`) hold what is inside the log blocks. `NOTES` holds a
-  note. Nobody draws on them.
+- **Which log a cut belongs to.** A drill line goes into every log it passes. A curve belongs to the log whose top line
+  (orange in the start file) is nearest to its middle, a saw surface to the log whose middle line is nearest, both
+  within *Assignment distance (mm)*. A log's name decides instead: give the object that name (Properties, Name), for
+  example `L24`. A hole still needs a line that passes through that log. Any other name is ignored. A grey tag in Rhino
+  shows the log of every cut.
+- **Where logs touch**, look at the tags. For a lap joint a team draws the outline twice, once with the name of each log.
+- A log that is off is not a placed log: an unnamed cut drawn on it goes to the nearest log that is on, if one lies
+  within that distance, and is pushed with it. A named cut stays with its log.
+- **On the bark.** A pocket or slot curve is moved straight up or down, seen from above its log, until it touches the
+  bark, and its depth counts from there. It is never bent or tilted: an outline has to lie flat, parallel to the log's
+  own top view. On a turned log the name plate beside the log gives that plane (`CPlane`, option *3Point*).
+- A cut that is hidden, or whose layer is off, is not read. A locked one is.
+- The `LOG::` layers hold what is inside the log blocks: `LOG::Curves`, `LOG::Scan`, `LOG::Mesh`, and, except for L01 to
+  L20, `LOG::Top line` and `LOG::Name`. `NOTES` holds a note. Nobody draws on them.
 - A log block is three block definitions: `L01`, `L01 scan` and `L01 mesh`. The scan and the mesh travel inside every
   placed copy.
 
@@ -184,7 +187,7 @@ above.
 
 Eight example joints are drawn in `rhino/DW_Example_Joints.3dm` and explained in [examples.md](examples.md).
 `grasshopper/DW_Joint_Blocks.gh` draws a saw cut, a pocket, a groove and a screw on two log blocks. Offer them to a
-team that already uses the design script.
+team that has its first cut *Valid*.
 
 ## MCP servers for a live Rhino
 
@@ -209,8 +212,8 @@ the status words, collet and collet nut, stickout, flute length, kerf, G-code, j
 block and release. These words are used on top:
 
 - **Log, stock:** the piece of wood. On `DW::Stock` it is the log as it lies on the jig.
-- **Log block, active log, push:** a log as a Rhino block with its scan inside (L01 to L20, and L21 to L30 in the
-  playground); the one log the next push takes; the design script writing one log and its joints onto the `DW::`
+- **Log block, active log, push:** a log as a Rhino block with its scan inside (L21 to L30 in the start file, L01 to
+  L20 in the example files); the one log the next push takes; the design script writing one log and its joints onto the `DW::`
   layers.
 - **Cell:** the robot's surroundings: the table, the jig and the log.
 - **Clamping:** where the log lies at the robot: the *placeholder position on the jig*, or *three probed points*.

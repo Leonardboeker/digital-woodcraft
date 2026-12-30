@@ -42,8 +42,9 @@ zip do not find each other.
 
 ### 4. Test your laptop
 
-1. In Rhino open `rhino/DW_Example.3dm` from the unpacked folder. Type `Grasshopper`, and in the Grasshopper window
-   open `grasshopper/DW_Master.gh` (File → Open Document).
+1. In Rhino open `rhino/DW_Example.3dm` from the unpacked folder. Type `Grasshopper`, close its welcome window
+   (*Getting started with Grasshopper*), and in the Grasshopper window open `grasshopper/DW_Master.gh` (File → Open
+   Document).
 2. Wait until it has computed: up to a minute, longer on the first start of the PRC server.
 3. Look at the top left of the Rhino viewport. Two green lines and no red STOP line: your laptop is ready. On the
    Grasshopper canvas, **Valid** in the box 11 STATUS then reads `True`.

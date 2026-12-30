@@ -31,6 +31,7 @@ public class Script_Instance : GH_ScriptInstance
       if (c == null || !c.IsValid) faults.Add("not readable");
       else
       {
+        c.RemoveShortSegments(0.001);  // double points turn Rhino's offset round: the rings would lie outside the outline
         bool closed = c.IsClosed || pocket && c.MakeClosed(Even);
         if (OnStock == null || i >= OnStock.Count || !OnStock[i]) faults.Add("not on the stock");
         if (hole && !c.IsLinear(RhinoDoc.ActiveDoc.ModelAbsoluteTolerance)) faults.Add("not a straight line");
